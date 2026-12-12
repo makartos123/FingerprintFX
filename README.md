@@ -6,6 +6,12 @@ An Xposed (LSPosed) module that adds customizable animations around the under-di
 
 > This project was created with **Gemini**.
 
+## Screenshots
+
+| Wave Circles & Blur | Falling Sparks | Physics Emojis |
+| :---: | :---: | :---: |
+| <img src="screenshots/waves.png" width="260" alt="Wave Circles with Blur" /> | <img src="screenshots/sparks.png" width="260" alt="Falling Sparks" /> | <img src="screenshots/emojis.png" width="260" alt="Physics Emojis" /> |
+
 ## Features
 
 - **Wave Circles** — smoothly expanding rings with system background blur, soft glow, selectable color modes (system accent, rainbow, or custom color), and controls for speed, stroke thickness, count, and size.
@@ -43,6 +49,12 @@ Requires JDK 17 (or 21) and Android SDK:
 Модуль для Xposed (LSPosed), который добавляет настраиваемые анимации вокруг подэкранного сканера отпечатка пальца на прошивках AOSP и Pixel OS.
 
 > Проект создан с помощью **Gemini**.
+
+## Скриншоты
+
+| Волновые круги и размытие | Падающие искры | Эмодзи с физикой |
+| :---: | :---: | :---: |
+| <img src="screenshots/waves.png" width="260" alt="Волновые круги с размытием" /> | <img src="screenshots/sparks.png" width="260" alt="Падающие искры" /> | <img src="screenshots/emojis.png" width="260" alt="Эмодзи с физикой" /> |
 
 ## Возможности
 
