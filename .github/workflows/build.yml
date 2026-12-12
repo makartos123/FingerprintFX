@@ -58,3 +58,10 @@ jobs:
           name: "Fingerprint FX ${{ github.ref_name }}"
           files: dist/*.apk
           generate_release_notes: true
+
+      - name: Ensure Clean Release Title
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          gh release edit "${GITHUB_REF_NAME}" --title "Fingerprint FX ${GITHUB_REF_NAME}"
