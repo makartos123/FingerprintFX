@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Анимация отпечатка</string>
+    <string name="status_active">Активно ✓</string>
+    <string name="status_inactive">Включите в LSPosed</string>
+    <string name="btn_test_unlock">Разблокировка</string>
+    <string name="preview_hint">Удерживайте для теста</string>
+
+    <string name="section_general">Основные</string>
+    <string name="enable_module">Включить анимацию</string>
+    <string name="active_effects">Эффекты</string>
+    <string name="effect_waves">Волны</string>
+    <string name="effect_sparks">Искры</string>
+    <string name="effect_emojis">Эмодзи</string>
+    <string name="hide_stock_ripple">Скрыть стандартную анимацию Pixel</string>
+    <string name="show_lockscreen">Экран блокировки</string>
+    <string name="show_aod">Always-On Display</string>
+    <string name="show_biometric_prompt">Окно биометрии в приложениях</string>
+    <string name="language_label">Язык</string>
+    <string name="lang_system">Системный</string>
+
+    <string name="section_waves">Волновые круги</string>
+    <string name="wave_color_mode">Цвет</string>
+    <string name="color_accent">Акцент системы</string>
+    <string name="color_rainbow">Радуга</string>
+    <string name="color_custom">Свой</string>
+    <string name="system_bg_blur">Размытие фона</string>
+    <string name="system_bg_blur_radius">Сила размытия фона</string>
+    <string name="system_bg_blur_feather">Плавный край размытия</string>
+    <string name="wave_ring_blur">Размытие волн</string>
+    <string name="wave_ring_blur_radius">Сила размытия волн</string>
+    <string name="wave_count">Количество волн</string>
+    <string name="wave_max_radius">Размер волн</string>
+    <string name="wave_duration">Длительность</string>
+    <string name="wave_stroke">Толщина линий</string>
+
+    <string name="section_sparks">Падающие искры</string>
+    <string name="spark_palette">Палитра</string>
+    <string name="spark_palette_cyan">Голубой</string>
+    <string name="spark_palette_gold">Золотой</string>
+    <string name="spark_palette_match">В цвет волн</string>
+    <string name="spark_swirl">Закручивание</string>
+    <string name="spark_gravity">Гравитация</string>
+    <string name="spark_burst_count">Всплеск при разблокировке</string>
+    <string name="spark_stream_rate">Частота при удержании</string>
+    <string name="spark_speed">Скорость</string>
+    <string name="spark_trail">Длина следа</string>
+    <string name="spark_size">Размер</string>
+
+    <string name="section_emojis">Эмодзи</string>
+    <string name="emoji_input_label">Набор эмодзи</string>
+    <string name="emoji_gravity">Направление полёта</string>
+    <string name="gravity_none">Во все стороны</string>
+    <string name="gravity_up">Вверх</string>
+    <string name="gravity_down">Вниз</string>
+    <string name="emoji_size">Размер</string>
+    <string name="emoji_burst">Всплеск при разблокировке</string>
+    <string name="emoji_stream">Частота при удержании</string>
+    <string name="emoji_speed">Скорость</string>
+    <string name="emoji_drag">Затухание скорости</string>
+    <string name="emoji_lifetime">Длительность полёта</string>
+
+    <string name="section_calibration">Положение сканера</string>
+    <string name="offset_x">Сдвиг по X</string>
+    <string name="offset_y">Сдвиг по Y</string>
+    <string name="radius_scale">Масштаб радиуса</string>
+    <string name="btn_reset">Сбросить по умолчанию</string>
+    <string name="toast_reset">Настройки сброшены</string>
+    <string name="unit_ms">мс</string>
+    <string name="unit_per_sec">/с</string>
+</resources>

@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Fingerprint FX</string>
+    <string name="status_active">Active ✓</string>
+    <string name="status_inactive">Enable in LSPosed</string>
+    <string name="btn_test_unlock">Unlock</string>
+    <string name="preview_hint">Hold to preview</string>
+
+    <string name="section_general">General</string>
+    <string name="enable_module">Enable animation</string>
+    <string name="active_effects">Effects</string>
+    <string name="effect_waves">Waves</string>
+    <string name="effect_sparks">Sparks</string>
+    <string name="effect_emojis">Emojis</string>
+    <string name="hide_stock_ripple">Hide stock Pixel ripple</string>
+    <string name="show_lockscreen">Lockscreen</string>
+    <string name="show_aod">Always-On Display</string>
+    <string name="show_biometric_prompt">Biometric prompt</string>
+    <string name="language_label">Language</string>
+    <string name="lang_system">System</string>
+
+    <string name="section_waves">Wave circles</string>
+    <string name="wave_color_mode">Color</string>
+    <string name="color_accent">System accent</string>
+    <string name="color_rainbow">Rainbow</string>
+    <string name="color_custom">Custom</string>
+    <string name="system_bg_blur">Background blur</string>
+    <string name="system_bg_blur_radius">Background blur strength</string>
+    <string name="system_bg_blur_feather">Soft blur edge</string>
+    <string name="wave_ring_blur">Wave blur</string>
+    <string name="wave_ring_blur_radius">Wave blur strength</string>
+    <string name="wave_count">Wave count</string>
+    <string name="wave_max_radius">Max radius</string>
+    <string name="wave_duration">Duration</string>
+    <string name="wave_stroke">Stroke width</string>
+
+    <string name="section_sparks">Falling sparks</string>
+    <string name="spark_palette">Palette</string>
+    <string name="spark_palette_cyan">Cyan</string>
+    <string name="spark_palette_gold">Gold</string>
+    <string name="spark_palette_match">Match waves</string>
+    <string name="spark_swirl">Swirl</string>
+    <string name="spark_gravity">Gravity</string>
+    <string name="spark_burst_count">Unlock burst</string>
+    <string name="spark_stream_rate">Hold rate</string>
+    <string name="spark_speed">Speed</string>
+    <string name="spark_trail">Trail length</string>
+    <string name="spark_size">Size</string>
+
+    <string name="section_emojis">Emojis</string>
+    <string name="emoji_input_label">Emoji set</string>
+    <string name="emoji_gravity">Direction</string>
+    <string name="gravity_none">Radial</string>
+    <string name="gravity_up">Up</string>
+    <string name="gravity_down">Down</string>
+    <string name="emoji_size">Size</string>
+    <string name="emoji_burst">Unlock burst</string>
+    <string name="emoji_stream">Hold rate</string>
+    <string name="emoji_speed">Speed</string>
+    <string name="emoji_drag">Drag</string>
+    <string name="emoji_lifetime">Lifetime</string>
+
+    <string name="section_calibration">Sensor position</string>
+    <string name="offset_x">X offset</string>
+    <string name="offset_y">Y offset</string>
+    <string name="radius_scale">Radius scale</string>
+    <string name="btn_reset">Reset defaults</string>
+    <string name="toast_reset">Settings reset</string>
+    <string name="unit_ms">ms</string>
+    <string name="unit_per_sec">/s</string>
+</resources>

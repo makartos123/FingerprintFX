@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">指纹动画</string>
+    <string name="status_active">已激活 ✓</string>
+    <string name="status_inactive">请在 LSPosed 中启用</string>
+    <string name="btn_test_unlock">测试解锁</string>
+    <string name="preview_hint">长按此处预览</string>
+
+    <string name="section_general">常规</string>
+    <string name="enable_module">启用动画</string>
+    <string name="active_effects">效果</string>
+    <string name="effect_waves">波纹</string>
+    <string name="effect_sparks">星火</string>
+    <string name="effect_emojis">表情</string>
+    <string name="hide_stock_ripple">隐藏原生 Pixel 波纹</string>
+    <string name="show_lockscreen">锁屏界面</string>
+    <string name="show_aod">息屏显示</string>
+    <string name="show_biometric_prompt">应用生物识别弹窗</string>
+    <string name="language_label">语言</string>
+    <string name="lang_system">跟随系统</string>
+
+    <string name="section_waves">波纹圆环</string>
+    <string name="wave_color_mode">颜色</string>
+    <string name="color_accent">系统强调色</string>
+    <string name="color_rainbow">彩虹</string>
+    <string name="color_custom">自定义</string>
+    <string name="system_bg_blur">背景模糊</string>
+    <string name="system_bg_blur_radius">背景模糊强度</string>
+    <string name="system_bg_blur_feather">柔和边缘过渡</string>
+    <string name="wave_ring_blur">波纹模糊</string>
+    <string name="wave_ring_blur_radius">波纹模糊强度</string>
+    <string name="wave_count">波纹数量</string>
+    <string name="wave_max_radius">扩散范围</string>
+    <string name="wave_duration">持续时间</string>
+    <string name="wave_stroke">线条粗细</string>
+
+    <string name="section_sparks">下落星火</string>
+    <string name="spark_palette">配色</string>
+    <string name="spark_palette_cyan">青蓝</string>
+    <string name="spark_palette_gold">金色</string>
+    <string name="spark_palette_match">同波纹色</string>
+    <string name="spark_swirl">旋转力度</string>
+    <string name="spark_gravity">重力</string>
+    <string name="spark_burst_count">解锁爆发数量</string>
+    <string name="spark_stream_rate">按住发射频率</string>
+    <string name="spark_speed">速度</string>
+    <string name="spark_trail">拖尾长度</string>
+    <string name="spark_size">大小</string>
+
+    <string name="section_emojis">表情粒子</string>
+    <string name="emoji_input_label">表情列表</string>
+    <string name="emoji_gravity">飞行方向</string>
+    <string name="gravity_none">向四周</string>
+    <string name="gravity_up">向上</string>
+    <string name="gravity_down">向下</string>
+    <string name="emoji_size">大小</string>
+    <string name="emoji_burst">解锁爆发数量</string>
+    <string name="emoji_stream">按住发射频率</string>
+    <string name="emoji_speed">速度</string>
+    <string name="emoji_drag">速度衰减</string>
+    <string name="emoji_lifetime">持续时间</string>
+
+    <string name="section_calibration">传感器位置</string>
+    <string name="offset_x">X 偏移</string>
+    <string name="offset_y">Y 偏移</string>
+    <string name="radius_scale">半径缩放</string>
+    <string name="btn_reset">恢复默认</string>
+    <string name="toast_reset">已重置</string>
+    <string name="unit_ms">毫秒</string>
+    <string name="unit_per_sec">/秒</string>
+</resources>
