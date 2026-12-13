@@ -10,6 +10,7 @@
     <string name="enable_module">Включить анимацию</string>
     <string name="active_effects">Эффекты</string>
     <string name="effect_waves">Волны</string>
+    <string name="effect_water_drop">Водяная волна</string>
     <string name="effect_sparks">Искры</string>
     <string name="effect_emojis">Эмодзи</string>
     <string name="hide_stock_ripple">Скрыть стандартную анимацию Pixel</string>
@@ -33,6 +34,16 @@
     <string name="wave_max_radius">Размер волн</string>
     <string name="wave_duration">Длительность</string>
     <string name="wave_stroke">Толщина линий</string>
+
+    <string name="section_water_drop">Водяная волна</string>
+    <string name="water_color_icy">Лёд</string>
+    <string name="water_refraction">Оптическое преломление</string>
+    <string name="water_refraction_strength">Сила преломления</string>
+    <string name="water_dispersion">Дисперсия цветов</string>
+    <string name="water_blur">Размытие волны</string>
+    <string name="water_glow">Свечение и объём</string>
+    <string name="water_droplets">Светящиеся частицы</string>
+    <string name="water_droplet_count">Количество частиц</string>
 
     <string name="section_sparks">Падающие искры</string>
     <string name="spark_palette">Палитра</string>

@@ -10,6 +10,7 @@
     <string name="enable_module">Activar animación</string>
     <string name="active_effects">Efectos</string>
     <string name="effect_waves">Ondas</string>
+    <string name="effect_water_drop">Gota de agua</string>
     <string name="effect_sparks">Chispas</string>
     <string name="effect_emojis">Emojis</string>
     <string name="hide_stock_ripple">Ocultar ripple nativo de Pixel</string>
@@ -33,6 +34,16 @@
     <string name="wave_max_radius">Tamaño máximo</string>
     <string name="wave_duration">Duración</string>
     <string name="wave_stroke">Grosor de línea</string>
+
+    <string name="section_water_drop">Gota de agua</string>
+    <string name="water_color_icy">Hielo</string>
+    <string name="water_refraction">Refracción óptica</string>
+    <string name="water_refraction_strength">Fuerza de refracción</string>
+    <string name="water_dispersion">Dispersión de color</string>
+    <string name="water_blur">Desenfoque de onda</string>
+    <string name="water_glow">Brillo y volumen</string>
+    <string name="water_droplets">Gotas flotantes</string>
+    <string name="water_droplet_count">Cantidad de gotas</string>
 
     <string name="section_sparks">Chispas con caída</string>
     <string name="spark_palette">Paleta</string>

@@ -10,6 +10,7 @@
     <string name="enable_module">Увімкнути анімацію</string>
     <string name="active_effects">Ефекти</string>
     <string name="effect_waves">Хвилі</string>
+    <string name="effect_water_drop">Водяна хвиля</string>
     <string name="effect_sparks">Іскри</string>
     <string name="effect_emojis">Емодзі</string>
     <string name="hide_stock_ripple">Приховати стандартну анімацію Pixel</string>
@@ -33,6 +34,16 @@
     <string name="wave_max_radius">Розмір хвиль</string>
     <string name="wave_duration">Тривалість</string>
     <string name="wave_stroke">Товщина ліній</string>
+
+    <string name="section_water_drop">Водяна хвиля</string>
+    <string name="water_color_icy">Крижаний</string>
+    <string name="water_refraction">Оптичне заломлення</string>
+    <string name="water_refraction_strength">Сила заломлення</string>
+    <string name="water_dispersion">Дисперсія кольорів</string>
+    <string name="water_blur">Розмиття хвилі</string>
+    <string name="water_glow">Світіння та об’єм</string>
+    <string name="water_droplets">Світні частинки</string>
+    <string name="water_droplet_count">Кількість частинок</string>
 
     <string name="section_sparks">Падаючі іскри</string>
     <string name="spark_palette">Палітра</string>

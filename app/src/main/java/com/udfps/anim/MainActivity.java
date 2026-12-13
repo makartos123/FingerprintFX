@@ -6,8 +6,10 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.content.res.ColorStateList;
 import android.content.res.Configuration;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.LinearGradient;
 import android.graphics.Paint;
 import android.graphics.RadialGradient;
 import android.graphics.Shader;
@@ -47,9 +49,12 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private AnimConfig config;
     private UdfpsAnimView previewAnimView;
+    private Bitmap previewWallpaperBitmap;
     private LinearLayout topAppBar;
     private ScrollView scrollView;
     private LinearLayout rootContent;
+    private LinearLayout controlsContainer;
+    private final Runnable rebuildRunnable = this::rebuildControlsPreservingScroll;
     private int statusBarTopPx = 0;
     private int navBarBottomPx = 0;
     private boolean suppressingUpdates = false;
@@ -111,6 +116,18 @@ public class MainActivity extends Activity {
         rootContent.setOrientation(LinearLayout.VERTICAL);
         int pad = dp(16);
         rootContent.setPadding(pad, dp(4), pad, dp(28));
+
+        FrameLayout preview = buildPreviewCard();
+        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(196));
+        plp.bottomMargin = dp(18);
+        rootContent.addView(preview, plp);
+
+        controlsContainer = new LinearLayout(this);
+        controlsContainer.setOrientation(LinearLayout.VERTICAL);
+        rootContent.addView(controlsContainer, new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+
         scrollView.addView(rootContent);
 
         outer.addView(scrollView, new LinearLayout.LayoutParams(
@@ -186,23 +203,74 @@ public class MainActivity extends Activity {
 
         View wallpaper = new View(this) {
             private final Paint orbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+            private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
             @Override
             protected void onSizeChanged(int w, int h, int oldw, int oldh) {
                 super.onSizeChanged(w, h, oldw, oldh);
+                if (w > 1 && h > 1) {
+                    if (previewWallpaperBitmap == null
+                            || previewWallpaperBitmap.getWidth() != w
+                            || previewWallpaperBitmap.getHeight() != h) {
+                        previewWallpaperBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+                        Canvas c = new Canvas(previewWallpaperBitmap);
+                        c.drawColor(0xFF0D1322);
+                        renderWallpaper(c, w, h);
+                    }
+                }
                 if (previewAnimView != null) {
                     previewAnimView.setSensorGeometry(w * 0.5f, h * 0.50f, dp(30));
+                    previewAnimView.setLiveBackground(previewWallpaperBitmap, 0f, 0f, 1f, 1f);
                 }
             }
 
             @Override
             protected void onDraw(Canvas canvas) {
-                float w = getWidth();
-                float h = getHeight();
-                drawOrb(canvas, w * 0.25f, h * 0.35f, w * 0.42f, 0x663B82F6);
-                drawOrb(canvas, w * 0.78f, h * 0.30f, w * 0.38f, 0x55EC4899);
-                drawOrb(canvas, w * 0.65f, h * 0.78f, w * 0.44f, 0x6606B6D4);
-                drawOrb(canvas, w * 0.28f, h * 0.75f, w * 0.36f, 0x558B5CF6);
+                if (previewWallpaperBitmap != null && !previewWallpaperBitmap.isRecycled()) {
+                    canvas.drawBitmap(previewWallpaperBitmap, 0f, 0f, null);
+                } else {
+                    renderWallpaper(canvas, getWidth(), getHeight());
+                }
+            }
+
+            private void renderWallpaper(Canvas canvas, float w, float h) {
+                drawOrb(canvas, w * 0.24f, h * 0.34f, w * 0.44f, 0x7A3B82F6);
+                drawOrb(canvas, w * 0.78f, h * 0.28f, w * 0.40f, 0x70EC4899);
+                drawOrb(canvas, w * 0.66f, h * 0.78f, w * 0.44f, 0x7506B6D4);
+                drawOrb(canvas, w * 0.28f, h * 0.76f, w * 0.38f, 0x6A8B5CF6);
+
+                // Subtle prism sweep & fine geometric lattice so optical refraction is crisp in preview
+                orbPaint.setShader(new LinearGradient(0f, h * 0.15f, w, h * 0.85f,
+                        new int[]{0x0000E5FF, 0x3838BDF8, 0x3CF472B6, 0x00A855F7},
+                        new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+                canvas.drawRect(0f, 0f, w, h, orbPaint);
+
+                gridPaint.setStyle(Paint.Style.STROKE);
+                gridPaint.setStrokeWidth(dp(1.1f));
+                gridPaint.setColor(0x28E2E8F0);
+                float step = dp(24f);
+                for (float x = step * 0.5f; x < w; x += step) {
+                    canvas.drawLine(x, 0f, x, h, gridPaint);
+                }
+                for (float y = step * 0.5f; y < h; y += step) {
+                    canvas.drawLine(0f, y, w, y, gridPaint);
+                }
+
+                // Bright scattered bokeh highlights around sensor radius
+                float cx = w * 0.5f;
+                float cy = h * 0.5f;
+                dotPaint.setStyle(Paint.Style.FILL);
+                int[] pearlCols = {0x9938BDF8, 0x99F472B6, 0x99FACC15, 0x9934D399, 0x88FFFFFF};
+                float[][] pearls = {
+                        {-0.22f, -0.20f, 6.5f}, {0.21f, -0.22f, 5.5f},
+                        {-0.26f, 0.14f, 5.0f}, {0.25f, 0.18f, 7.0f},
+                        {0.02f, -0.32f, 4.5f}, {-0.08f, 0.31f, 5.5f}
+                };
+                for (int i = 0; i < pearls.length; i++) {
+                    dotPaint.setColor(pearlCols[i % pearlCols.length]);
+                    canvas.drawCircle(cx + w * pearls[i][0], cy + h * pearls[i][1], dp(pearls[i][2]), dotPaint);
+                }
             }
 
             private void drawOrb(Canvas c, float ox, float oy, float r, int color) {
@@ -292,19 +360,14 @@ public class MainActivity extends Activity {
 
     private void scheduleRebuild() {
         if (scrollView != null) {
-            scrollView.postDelayed(this::rebuildControlsPreservingScroll, 185);
+            scrollView.removeCallbacks(rebuildRunnable);
+            scrollView.postDelayed(rebuildRunnable, 185);
         }
     }
 
     private void rebuildControls() {
         suppressingUpdates = true;
-        rootContent.removeAllViews();
-
-        FrameLayout preview = buildPreviewCard();
-        LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, dp(196));
-        plp.bottomMargin = dp(18);
-        rootContent.addView(preview, plp);
+        controlsContainer.removeAllViews();
 
         // 1. General
         SectionBuilder gen = startSection(getString(R.string.section_general));
@@ -359,7 +422,10 @@ public class MainActivity extends Activity {
                             }
                         });
                 if (config.waveColorMode == AnimConfig.COLOR_CUSTOM) {
-                    addColorSwatchRow(v);
+                    addColorSwatchRow(v, config.waveCustomColor, c -> {
+                        config.waveCustomColor = c;
+                        config.waveColorMode = AnimConfig.COLOR_CUSTOM;
+                    });
                 }
             });
 
@@ -414,6 +480,92 @@ public class MainActivity extends Activity {
                         onConfigChanged();
                     });
             wave.finish();
+        }
+
+        // 2b. Water Drop + Optical Refraction (only shown when enabled)
+        if (config.enableWaterDrop) {
+            SectionBuilder water = startSection(getString(R.string.section_water_drop));
+            water.addCustomRow(v -> {
+                addSegmentedRow(v, getString(R.string.wave_color_mode),
+                        new String[]{
+                                getString(R.string.water_color_icy),
+                                getString(R.string.color_accent),
+                                getString(R.string.color_rainbow),
+                                getString(R.string.color_custom)
+                        }, config.waterDropColorMode, idx -> {
+                            boolean wasCustom = config.waterDropColorMode == AnimConfig.WATER_COLOR_CUSTOM;
+                            boolean nowCustom = idx == AnimConfig.WATER_COLOR_CUSTOM;
+                            config.waterDropColorMode = idx;
+                            onConfigChanged();
+                            if (wasCustom != nowCustom) {
+                                scheduleRebuild();
+                            }
+                        });
+                if (config.waterDropColorMode == AnimConfig.WATER_COLOR_CUSTOM) {
+                    addColorSwatchRow(v, config.waterDropCustomColor, c -> {
+                        config.waterDropCustomColor = c;
+                        config.waterDropColorMode = AnimConfig.WATER_COLOR_CUSTOM;
+                    });
+                }
+            });
+
+            water.addSwitch(getString(R.string.water_refraction), config.waterDropRefraction, v -> {
+                config.waterDropRefraction = v;
+                onConfigChanged();
+                scheduleRebuild();
+            });
+            if (config.waterDropRefraction) {
+                water.addSlider(getString(R.string.water_refraction_strength),
+                        config.waterDropRefractionStrength * 10f, 2, 25, 0.1f, "x", v -> {
+                            config.waterDropRefractionStrength = v;
+                            onConfigChanged();
+                        });
+                water.addSlider(getString(R.string.water_dispersion),
+                        config.waterDropDispersion * 10f, 0, 22, 0.1f, "x", v -> {
+                            config.waterDropDispersion = v;
+                            onConfigChanged();
+                        });
+            }
+
+            water.addSlider(getString(R.string.water_blur),
+                    config.waterDropBlurRadiusPx, 0, 80, 1f, "px", v -> {
+                        config.waterDropBlurRadiusPx = Math.round(v);
+                        onConfigChanged();
+                    });
+            water.addSlider(getString(R.string.water_glow),
+                    config.waterDropGlow * 10f, 2, 20, 0.1f, "x", v -> {
+                        config.waterDropGlow = v;
+                        onConfigChanged();
+                    });
+            water.addSlider(getString(R.string.wave_count),
+                    config.waterDropCount, 1, 5, 1f, "", v -> {
+                        config.waterDropCount = Math.round(v);
+                        onConfigChanged();
+                    });
+            water.addSlider(getString(R.string.wave_max_radius),
+                    config.waterDropMaxRadiusMultiplier * 10f, 16, 50, 0.1f, "x", v -> {
+                        config.waterDropMaxRadiusMultiplier = v;
+                        onConfigChanged();
+                    });
+            water.addSlider(getString(R.string.wave_duration),
+                    config.waterDropDurationMs / 50f, 9, 44, 50f, getString(R.string.unit_ms), v -> {
+                        config.waterDropDurationMs = Math.round(v);
+                        onConfigChanged();
+                    });
+
+            water.addSwitch(getString(R.string.water_droplets), config.waterDropDroplets, v -> {
+                config.waterDropDroplets = v;
+                onConfigChanged();
+                scheduleRebuild();
+            });
+            if (config.waterDropDroplets) {
+                water.addSlider(getString(R.string.water_droplet_count),
+                        config.waterDropDropletCount, 4, 28, 1f, "", v -> {
+                            config.waterDropDropletCount = Math.round(v);
+                            onConfigChanged();
+                        });
+            }
+            water.finish();
         }
 
         // 3. Falling Sparks (only shown when enabled)
@@ -513,7 +665,7 @@ public class MainActivity extends Activity {
         }
 
         // 5. Calibration (shown when at least one effect is enabled)
-        if (config.enableWaves || config.enableSparks || config.enableEmojis) {
+        if (config.enableWaves || config.enableWaterDrop || config.enableSparks || config.enableEmojis) {
             SectionBuilder cal = startSection(getString(R.string.section_calibration));
             cal.addSlider(getString(R.string.offset_x),
                     config.offsetXDp + 40f, 0, 80, 1f, "dp", -40f, v -> {
@@ -557,9 +709,10 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         rlp.topMargin = dp(4);
-        rootContent.addView(resetBtn, rlp);
+        controlsContainer.addView(resetBtn, rlp);
 
         suppressingUpdates = false;
+        syncPreviewConfig();
     }
 
     private SectionBuilder startSection(String title) {
@@ -569,7 +722,7 @@ public class MainActivity extends Activity {
         tv.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         tv.setTextColor(cPrimary());
         tv.setPadding(dp(12), dp(2), dp(12), dp(8));
-        rootContent.addView(tv);
+        controlsContainer.addView(tv);
         return new SectionBuilder();
     }
 
@@ -669,7 +822,7 @@ public class MainActivity extends Activity {
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
                 lp.bottomMargin = (i == n - 1) ? dp(18) : dp(2);
-                rootContent.addView(row, lp);
+                controlsContainer.addView(row, lp);
             }
         }
     }
@@ -681,47 +834,87 @@ public class MainActivity extends Activity {
 
     private void addEffectToggleChips(LinearLayout parent) {
         addFieldLabel(parent, getString(R.string.active_effects));
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
-
         String[] names = {
                 getString(R.string.effect_waves),
+                getString(R.string.effect_water_drop),
                 getString(R.string.effect_sparks),
                 getString(R.string.effect_emojis)
         };
-        boolean[] states = {config.enableWaves, config.enableSparks, config.enableEmojis};
+        boolean[] states = {
+                config.enableWaves,
+                config.enableWaterDrop,
+                config.enableSparks,
+                config.enableEmojis
+        };
 
-        for (int i = 0; i < 3; i++) {
-            final int idx = i;
-            TextView chip = new TextView(this);
-            chip.setText(states[i] ? ("✓ " + names[i]) : names[i]);
-            chip.setGravity(Gravity.CENTER);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            chip.setPadding(dp(6), dp(10), dp(6), dp(10));
-            styleConnectedChip(chip, states[i], i, 3);
-            chip.setOnClickListener(v -> {
-                animateSpringTap(v);
-                boolean next;
-                if (idx == 0) {
-                    config.enableWaves = !config.enableWaves;
-                    next = config.enableWaves;
-                } else if (idx == 1) {
-                    config.enableSparks = !config.enableSparks;
-                    next = config.enableSparks;
-                } else {
-                    config.enableEmojis = !config.enableEmojis;
-                    next = config.enableEmojis;
-                }
-                chip.setText(next ? ("✓ " + names[idx]) : names[idx]);
-                styleConnectedChip(chip, next, idx, 3);
-                onConfigChanged();
-                scheduleRebuild();
-            });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = dp(3);
-            row.addView(chip, lp);
+        LinearLayout grid = new LinearLayout(this);
+        grid.setOrientation(LinearLayout.VERTICAL);
+
+        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+            LinearLayout row = new LinearLayout(this);
+            row.setOrientation(LinearLayout.HORIZONTAL);
+            for (int colIdx = 0; colIdx < 2; colIdx++) {
+                final int idx = rowIdx * 2 + colIdx;
+                TextView chip = new TextView(this);
+                chip.setText(states[idx] ? ("✓ " + names[idx]) : names[idx]);
+                chip.setGravity(Gravity.CENTER);
+                chip.setSingleLine(true);
+                chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+                chip.setPadding(dp(8), dp(10), dp(8), dp(10));
+                styleGridChip(chip, states[idx], rowIdx, colIdx);
+                chip.setOnClickListener(v -> {
+                    animateSpringTap(v);
+                    boolean next;
+                    if (idx == 0) {
+                        config.enableWaves = !config.enableWaves;
+                        next = config.enableWaves;
+                    } else if (idx == 1) {
+                        config.enableWaterDrop = !config.enableWaterDrop;
+                        next = config.enableWaterDrop;
+                    } else if (idx == 2) {
+                        config.enableSparks = !config.enableSparks;
+                        next = config.enableSparks;
+                    } else {
+                        config.enableEmojis = !config.enableEmojis;
+                        next = config.enableEmojis;
+                    }
+                    chip.setText(next ? ("✓ " + names[idx]) : names[idx]);
+                    styleGridChip(chip, next, idx / 2, idx % 2);
+                    onConfigChanged();
+                    scheduleRebuild();
+                });
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (colIdx > 0) lp.leftMargin = dp(4);
+                row.addView(chip, lp);
+            }
+            LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (rowIdx == 0) rlp.bottomMargin = dp(4);
+            grid.addView(row, rlp);
         }
-        parent.addView(row);
+        parent.addView(grid);
+    }
+
+    private void styleGridChip(TextView chip, boolean active, int rowIdx, int colIdx) {
+        GradientDrawable d = new GradientDrawable();
+        if (active) {
+            d.setCornerRadius(dp(20));
+            d.setColor(cSecondaryContainer());
+            chip.setTextColor(cOnSecondaryContainer());
+            chip.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        } else {
+            float big = dp(18);
+            float small = dp(6);
+            float tl = (rowIdx == 0 && colIdx == 0) ? big : small;
+            float tr = (rowIdx == 0 && colIdx == 1) ? big : small;
+            float br = (rowIdx == 1 && colIdx == 1) ? big : small;
+            float bl = (rowIdx == 1 && colIdx == 0) ? big : small;
+            d.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
+            d.setColor(cSurfaceContainerHigh());
+            chip.setTextColor(cOnSurfaceVariant());
+            chip.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        }
+        chip.setBackground(d);
     }
 
     private void addLanguageRow(LinearLayout parent) {
@@ -759,34 +952,67 @@ public class MainActivity extends Activity {
 
     private void addSegmentedRow(LinearLayout parent, String label, String[] options, int selected, IntCallback cb) {
         addFieldLabel(parent, label);
-        LinearLayout row = new LinearLayout(this);
-        row.setOrientation(LinearLayout.HORIZONTAL);
+        final boolean grid2x2 = options.length == 4;
+        LinearLayout container = new LinearLayout(this);
+        container.setOrientation(grid2x2 ? LinearLayout.VERTICAL : LinearLayout.HORIZONTAL);
 
         final List<TextView> chips = new ArrayList<>();
-        for (int i = 0; i < options.length; i++) {
-            final int idx = i;
-            TextView chip = new TextView(this);
-            chip.setText(i == selected ? ("✓ " + options[i]) : options[i]);
-            chip.setGravity(Gravity.CENTER);
-            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-            chip.setPadding(dp(6), dp(10), dp(6), dp(10));
-            styleConnectedChip(chip, i == selected, i, options.length);
-            chip.setOnClickListener(v -> {
-                animateSpringTap(v);
-                for (int j = 0; j < chips.size(); j++) {
-                    TextView c = chips.get(j);
-                    boolean sel = (j == idx);
-                    c.setText(sel ? ("✓ " + options[j]) : options[j]);
+        if (grid2x2) {
+            for (int r = 0; r < 2; r++) {
+                LinearLayout row = new LinearLayout(this);
+                row.setOrientation(LinearLayout.HORIZONTAL);
+                for (int c = 0; c < 2; c++) {
+                    final int idx = r * 2 + c;
+                    TextView chip = buildSegmentedChip(options, idx, selected, true, chips, cb);
+                    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                    if (c > 0) lp.leftMargin = dp(4);
+                    row.addView(chip, lp);
+                }
+                LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+                if (r == 0) rlp.bottomMargin = dp(4);
+                container.addView(row, rlp);
+            }
+        } else {
+            for (int i = 0; i < options.length; i++) {
+                TextView chip = buildSegmentedChip(options, i, selected, false, chips, cb);
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+                if (i > 0) lp.leftMargin = dp(3);
+                container.addView(chip, lp);
+            }
+        }
+        parent.addView(container);
+    }
+
+    private TextView buildSegmentedChip(String[] options, int idx, int selected, boolean grid2x2,
+                                        List<TextView> chips, IntCallback cb) {
+        TextView chip = new TextView(this);
+        chip.setText(idx == selected ? ("✓ " + options[idx]) : options[idx]);
+        chip.setGravity(Gravity.CENTER);
+        if (grid2x2) chip.setSingleLine(true);
+        chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        chip.setPadding(dp(6), dp(10), dp(6), dp(10));
+        if (grid2x2) {
+            styleGridChip(chip, idx == selected, idx / 2, idx % 2);
+        } else {
+            styleConnectedChip(chip, idx == selected, idx, options.length);
+        }
+        chip.setOnClickListener(v -> {
+            animateSpringTap(v);
+            for (int j = 0; j < chips.size(); j++) {
+                TextView c = chips.get(j);
+                boolean sel = (j == idx);
+                c.setText(sel ? ("✓ " + options[j]) : options[j]);
+                if (grid2x2) {
+                    styleGridChip(c, sel, j / 2, j % 2);
+                } else {
                     styleConnectedChip(c, sel, j, options.length);
                 }
-                cb.onChanged(idx);
-            });
-            chips.add(chip);
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
-            if (i > 0) lp.leftMargin = dp(3);
-            row.addView(chip, lp);
-        }
-        parent.addView(row);
+            }
+            cb.onChanged(idx);
+        });
+        chips.add(chip);
+        return chip;
     }
 
     private void styleConnectedChip(TextView chip, boolean active, int idx, int total) {
@@ -807,7 +1033,7 @@ public class MainActivity extends Activity {
         chip.setBackground(d);
     }
 
-    private void addColorSwatchRow(LinearLayout parent) {
+    private void addColorSwatchRow(LinearLayout parent, int selectedColor, IntCallback onPickColor) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
@@ -818,13 +1044,12 @@ public class MainActivity extends Activity {
             GradientDrawable d = new GradientDrawable();
             d.setShape(GradientDrawable.OVAL);
             d.setColor(c);
-            boolean isSel = (c == config.waveCustomColor && config.waveColorMode == AnimConfig.COLOR_CUSTOM);
+            boolean isSel = (c == selectedColor);
             d.setStroke(dp(isSel ? 3 : 1), isSel ? cPrimary() : cOutlineVariant());
             dot.setBackground(d);
             dot.setOnClickListener(v -> {
                 animateSpringTap(v);
-                config.waveCustomColor = c;
-                config.waveColorMode = AnimConfig.COLOR_CUSTOM;
+                onPickColor.onChanged(c);
                 onConfigChanged();
                 rebuildControlsPreservingScroll();
             });
@@ -918,6 +1143,9 @@ public class MainActivity extends Activity {
     private void syncPreviewConfig() {
         if (previewAnimView != null) {
             previewAnimView.updateConfig(config);
+            if (previewWallpaperBitmap != null && !previewWallpaperBitmap.isRecycled()) {
+                previewAnimView.setLiveBackground(previewWallpaperBitmap, 0f, 0f, 1f, 1f);
+            }
         }
     }
 

@@ -10,6 +10,7 @@
     <string name="enable_module">Enable animation</string>
     <string name="active_effects">Effects</string>
     <string name="effect_waves">Waves</string>
+    <string name="effect_water_drop">Water drop</string>
     <string name="effect_sparks">Sparks</string>
     <string name="effect_emojis">Emojis</string>
     <string name="hide_stock_ripple">Hide stock Pixel ripple</string>
@@ -33,6 +34,16 @@
     <string name="wave_max_radius">Max radius</string>
     <string name="wave_duration">Duration</string>
     <string name="wave_stroke">Stroke width</string>
+
+    <string name="section_water_drop">Water drop</string>
+    <string name="water_color_icy">Icy</string>
+    <string name="water_refraction">Optical refraction</string>
+    <string name="water_refraction_strength">Refraction strength</string>
+    <string name="water_dispersion">Color dispersion</string>
+    <string name="water_blur">Wave blur</string>
+    <string name="water_glow">Glow &amp; volume</string>
+    <string name="water_droplets">Light droplets</string>
+    <string name="water_droplet_count">Droplet count</string>
 
     <string name="section_sparks">Falling sparks</string>
     <string name="spark_palette">Palette</string>

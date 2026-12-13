@@ -142,6 +142,24 @@ public final class SystemUiHooks {
                     updateGeometryFromOverlay(controller, overlay);
                     // Ensure our overlay window is added before UdfpsTouchOverlay so ghbmView sits above us
                     ensureOverlayAttachedOnMain();
+                    final View touchView = extractTouchOverlayView(overlay);
+                    if (animView != null) {
+                        runOnMain(animView::invalidateBackgroundCapture);
+                    }
+                    if (mainHandler != null) {
+                        mainHandler.postDelayed(() -> {
+                            if (animView != null && currentConfig.enabled && currentConfig.enableWaterDrop) {
+                                if (touchView != null) {
+                                    animView.setExcludeTouchView(touchView);
+                                }
+                                animView.updateConfig(currentConfig);
+                                if (hasValidGeometry) {
+                                    animView.setSensorGeometry(lastCx, lastCy, lastRadius);
+                                }
+                                animView.warmUpBackgroundCapture();
+                            }
+                        }, 80L);
+                    }
                 } catch (Throwable t) {
                     XposedBridge.log(TAG + ": showUdfpsOverlay hook error: " + t);
                 }
@@ -165,9 +183,13 @@ public final class SystemUiHooks {
 
                     if (!currentConfig.enabled || !lastSessionAllowed) return;
 
+                    final View touchView = extractTouchOverlayView(overlay);
                     runOnMain(() -> {
                         ensureOverlayAttachedOnMain();
                         if (animView != null) {
+                            if (touchView != null) {
+                                animView.setExcludeTouchView(touchView);
+                            }
                             animView.setClipSensorHole(lastIsOptical);
                             animView.setSensorGeometry(lastCx, lastCy, lastRadius);
                             animView.updateConfig(currentConfig);
@@ -375,6 +397,18 @@ public final class SystemUiHooks {
         }
     }
 
+    private static View extractTouchOverlayView(Object overlay) {
+        if (overlay == null) return null;
+        try {
+            Object tv = XposedHelpers.getObjectField(overlay, "overlayTouchView");
+            if (tv instanceof View) {
+                return (View) tv;
+            }
+        } catch (Throwable ignored) {
+        }
+        return null;
+    }
+
     private static void registerReceiverIfNeeded() {
         if (receiverRegistered || sysUiContext == null) return;
         receiverRegistered = true;
@@ -414,6 +448,7 @@ public final class SystemUiHooks {
         try {
             if (animView == null) {
                 animView = new UdfpsAnimView(sysUiContext);
+                animView.setSystemCaptureMode(true);
                 animView.setVisibility(View.GONE);
                 animView.setClipSensorHole(lastIsOptical);
                 animView.updateConfig(currentConfig);

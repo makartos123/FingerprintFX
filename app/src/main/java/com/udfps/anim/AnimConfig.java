@@ -29,12 +29,18 @@ public class AnimConfig {
     public static final int SPARK_PALETTE_GOLD = 1;
     public static final int SPARK_PALETTE_MATCH_WAVE = 2;
 
+    public static final int WATER_COLOR_ICY = 0;
+    public static final int WATER_COLOR_ACCENT = 1;
+    public static final int WATER_COLOR_RAINBOW = 2;
+    public static final int WATER_COLOR_CUSTOM = 3;
+
     public static final int GRAVITY_NONE = 0;
     public static final int GRAVITY_UP = 1;
     public static final int GRAVITY_DOWN = 2;
 
     public boolean enabled = true;
     public boolean enableWaves = true;
+    public boolean enableWaterDrop = false;
     public boolean enableSparks = false;
     public boolean enableEmojis = false;
     public boolean hideStockRipple = true;
@@ -57,6 +63,20 @@ public class AnimConfig {
     public boolean systemBgBlurEnabled = true;
     public int systemBgBlurRadiusPx = 42;
     public boolean systemBgBlurFeather = true;
+
+    // 1b) Water Drop + Optical Refraction
+    public int waterDropColorMode = WATER_COLOR_ICY;
+    public int waterDropCustomColor = 0xFF7BE8FF;
+    public boolean waterDropRefraction = true;
+    public float waterDropRefractionStrength = 1.35f;
+    public float waterDropDispersion = 1.05f;
+    public int waterDropBlurRadiusPx = 34;
+    public float waterDropGlow = 1.0f;
+    public int waterDropCount = 2;
+    public float waterDropMaxRadiusMultiplier = 3.1f;
+    public int waterDropDurationMs = 1050;
+    public boolean waterDropDroplets = true;
+    public int waterDropDropletCount = 14;
 
     // 2) Falling Sparks (Physics)
     public int sparkPalette = SPARK_PALETTE_CYAN;
@@ -87,6 +107,7 @@ public class AnimConfig {
         AnimConfig c = new AnimConfig();
         c.enabled = enabled;
         c.enableWaves = enableWaves;
+        c.enableWaterDrop = enableWaterDrop;
         c.enableSparks = enableSparks;
         c.enableEmojis = enableEmojis;
         c.hideStockRipple = hideStockRipple;
@@ -106,6 +127,19 @@ public class AnimConfig {
         c.systemBgBlurEnabled = systemBgBlurEnabled;
         c.systemBgBlurRadiusPx = systemBgBlurRadiusPx;
         c.systemBgBlurFeather = systemBgBlurFeather;
+
+        c.waterDropColorMode = waterDropColorMode;
+        c.waterDropCustomColor = waterDropCustomColor;
+        c.waterDropRefraction = waterDropRefraction;
+        c.waterDropRefractionStrength = waterDropRefractionStrength;
+        c.waterDropDispersion = waterDropDispersion;
+        c.waterDropBlurRadiusPx = waterDropBlurRadiusPx;
+        c.waterDropGlow = waterDropGlow;
+        c.waterDropCount = waterDropCount;
+        c.waterDropMaxRadiusMultiplier = waterDropMaxRadiusMultiplier;
+        c.waterDropDurationMs = waterDropDurationMs;
+        c.waterDropDroplets = waterDropDroplets;
+        c.waterDropDropletCount = waterDropDropletCount;
 
         c.sparkPalette = sparkPalette;
         c.sparkSwirl = sparkSwirl;
@@ -136,6 +170,7 @@ public class AnimConfig {
         try {
             o.put("enabled", enabled);
             o.put("enableWaves", enableWaves);
+            o.put("enableWaterDrop", enableWaterDrop);
             o.put("enableSparks", enableSparks);
             o.put("enableEmojis", enableEmojis);
             o.put("hideStockRipple", hideStockRipple);
@@ -155,6 +190,19 @@ public class AnimConfig {
             o.put("systemBgBlurEnabled", systemBgBlurEnabled);
             o.put("systemBgBlurRadiusPx", systemBgBlurRadiusPx);
             o.put("systemBgBlurFeather", systemBgBlurFeather);
+
+            o.put("waterDropColorMode", waterDropColorMode);
+            o.put("waterDropCustomColor", waterDropCustomColor);
+            o.put("waterDropRefraction", waterDropRefraction);
+            o.put("waterDropRefractionStrength", waterDropRefractionStrength);
+            o.put("waterDropDispersion", waterDropDispersion);
+            o.put("waterDropBlurRadiusPx", waterDropBlurRadiusPx);
+            o.put("waterDropGlow", waterDropGlow);
+            o.put("waterDropCount", waterDropCount);
+            o.put("waterDropMaxRadiusMultiplier", waterDropMaxRadiusMultiplier);
+            o.put("waterDropDurationMs", waterDropDurationMs);
+            o.put("waterDropDroplets", waterDropDroplets);
+            o.put("waterDropDropletCount", waterDropDropletCount);
 
             o.put("sparkPalette", sparkPalette);
             o.put("sparkSwirl", sparkSwirl);
@@ -189,6 +237,7 @@ public class AnimConfig {
             JSONObject o = new JSONObject(json);
             c.enabled = o.optBoolean("enabled", c.enabled);
             c.enableWaves = o.optBoolean("enableWaves", c.enableWaves);
+            c.enableWaterDrop = o.optBoolean("enableWaterDrop", c.enableWaterDrop);
             c.enableSparks = o.optBoolean("enableSparks", c.enableSparks);
             c.enableEmojis = o.optBoolean("enableEmojis", c.enableEmojis);
             c.hideStockRipple = o.optBoolean("hideStockRipple", c.hideStockRipple);
@@ -208,6 +257,19 @@ public class AnimConfig {
             c.systemBgBlurEnabled = o.optBoolean("systemBgBlurEnabled", c.systemBgBlurEnabled);
             c.systemBgBlurRadiusPx = clampInt(o.optInt("systemBgBlurRadiusPx", c.systemBgBlurRadiusPx), 0, 120);
             c.systemBgBlurFeather = o.optBoolean("systemBgBlurFeather", c.systemBgBlurFeather);
+
+            c.waterDropColorMode = clampInt(o.optInt("waterDropColorMode", c.waterDropColorMode), 0, 3);
+            c.waterDropCustomColor = o.optInt("waterDropCustomColor", c.waterDropCustomColor);
+            c.waterDropRefraction = o.optBoolean("waterDropRefraction", c.waterDropRefraction);
+            c.waterDropRefractionStrength = clampFloat((float) o.optDouble("waterDropRefractionStrength", c.waterDropRefractionStrength), 0.2f, 2.5f);
+            c.waterDropDispersion = clampFloat((float) o.optDouble("waterDropDispersion", c.waterDropDispersion), 0f, 2.5f);
+            c.waterDropBlurRadiusPx = clampInt(o.optInt("waterDropBlurRadiusPx", c.waterDropBlurRadiusPx), 0, 90);
+            c.waterDropGlow = clampFloat((float) o.optDouble("waterDropGlow", c.waterDropGlow), 0.2f, 2.0f);
+            c.waterDropCount = clampInt(o.optInt("waterDropCount", c.waterDropCount), 1, 5);
+            c.waterDropMaxRadiusMultiplier = clampFloat((float) o.optDouble("waterDropMaxRadiusMultiplier", c.waterDropMaxRadiusMultiplier), 1.6f, 5.5f);
+            c.waterDropDurationMs = clampInt(o.optInt("waterDropDurationMs", c.waterDropDurationMs), 450, 2600);
+            c.waterDropDroplets = o.optBoolean("waterDropDroplets", c.waterDropDroplets);
+            c.waterDropDropletCount = clampInt(o.optInt("waterDropDropletCount", c.waterDropDropletCount), 4, 30);
 
             c.sparkPalette = clampInt(o.optInt("sparkPalette", c.sparkPalette), 0, 2);
             c.sparkSwirl = clampFloat((float) o.optDouble("sparkSwirl", c.sparkSwirl), 0f, 2.5f);

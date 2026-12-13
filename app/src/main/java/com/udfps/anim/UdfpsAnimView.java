@@ -1,14 +1,18 @@
 package com.udfps.anim;
 
 import android.content.Context;
+import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RenderEffect;
 import android.graphics.Shader;
 import android.graphics.drawable.Drawable;
+import android.os.Build;
+import android.os.SystemClock;
 import android.view.Choreographer;
 import android.view.View;
 import android.view.WindowManager;
@@ -29,19 +33,25 @@ import java.util.Random;
 public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCallback {
 
     private static final int MAX_WAVES = 16;
+    private static final int MAX_WATER_DROPS = 5;
+    private static final int MAX_DROPLETS = 72;
     private static final int MAX_SPARKS = 420;
     private static final int MAX_PARTICLES = 90;
     private static final int SPARK_TRAIL_PTS = 6;
 
     private final View bgBlurView;
+    private final WaterDropView waterDropView;
     private final WaveGlowView waveGlowView;
     private final ForegroundView foregroundView;
 
     private final Random random = new Random();
     private final List<Wave> waves = new ArrayList<>();
+    private final List<WaterDropWave> waterDrops = new ArrayList<>();
+    private final List<WaterDroplet> droplets = new ArrayList<>();
     private final List<SparkParticle> sparks = new ArrayList<>();
     private final List<EmojiParticle> particles = new ArrayList<>();
     private final Path sensorHolePath = new Path();
+    private final int[] screenLocTmp = new int[2];
 
     private AnimConfig config = new AnimConfig();
     private boolean clipSensorHole = true;
@@ -54,6 +64,7 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
     private boolean running = false;
     private long lastFrameNs = 0L;
     private float waveSpawnAccumSec = 0f;
+    private float waterSpawnAccumSec = 0f;
     private float sparkSpawnAccumSec = 0f;
     private float emojiSpawnAccumSec = 0f;
     private float hueShift = 0f;
@@ -62,6 +73,24 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
     private float bgBlurActivity = 0f;
     private float activeBlurCircleRadius = 0f;
     private float activeBlurEdgeAlpha = 0f;
+
+    // Live background texture / capture state for Water Drop refraction
+    private BgCaptureHelper bgCaptureHelper;
+    private boolean systemCaptureMode = false;
+    private View excludeTouchView;
+    private long lastSysCaptureCompleteMs = 0L;
+    private Bitmap liveBgBitmap;
+    private float liveBgOffsetX = 0f;
+    private float liveBgOffsetY = 0f;
+    private float liveBgScaleX = 1f;
+    private float liveBgScaleY = 1f;
+    private boolean liveBgDirty = false;
+    private float refractWeight = 1f;
+    private boolean unlockRefractFadingOut = false;
+    private float unlockFadeElapsedSec = 0f;
+    private int sysCaptureSessionToken = 0;
+    private final Runnable deferredUnlockCapture1 = () -> maybeRequestSystemCapture(50L);
+    private final Runnable deferredUnlockCapture2 = () -> maybeRequestSystemCapture(50L);
 
     // System BackgroundBlurDrawable reflection cache
     private Drawable bgBlurDrawable;
@@ -83,6 +112,9 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         bgBlurView = new View(context);
         bgBlurView.setVisibility(GONE);
         addView(bgBlurView, new LayoutParams(1, 1));
+
+        waterDropView = new WaterDropView(context);
+        addView(waterDropView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
 
         waveGlowView = new WaveGlowView(context);
         addView(waveGlowView, new LayoutParams(LayoutParams.MATCH_PARENT, LayoutParams.MATCH_PARENT));
@@ -112,10 +144,107 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         this.onAllAnimationsFinished = callback;
     }
 
+    public void setSystemCaptureMode(boolean enabled) {
+        this.systemCaptureMode = enabled;
+        if (enabled && bgCaptureHelper == null) {
+            bgCaptureHelper = new BgCaptureHelper();
+        }
+    }
+
+    public void setExcludeTouchView(View v) {
+        this.excludeTouchView = v;
+    }
+
+    public void setLiveBackground(Bitmap bmp, float offsetX, float offsetY, float scaleX, float scaleY) {
+        this.liveBgBitmap = bmp;
+        this.liveBgOffsetX = offsetX;
+        this.liveBgOffsetY = offsetY;
+        this.liveBgScaleX = scaleX;
+        this.liveBgScaleY = scaleY;
+        this.liveBgDirty = true;
+        waterDropView.invalidate();
+    }
+
+    public void invalidateBackgroundCapture() {
+        sysCaptureSessionToken++;
+        lastSysCaptureCompleteMs = 0L;
+        if (systemCaptureMode) {
+            setLiveBackground(null, 0f, 0f, 1f, 1f);
+        }
+    }
+
+    public void warmUpBackgroundCapture() {
+        if (!systemCaptureMode || !config.enabled || !config.enableWaterDrop || !config.waterDropRefraction) {
+            return;
+        }
+        refractWeight = 1f;
+        unlockRefractFadingOut = false;
+        maybeRequestSystemCapture(150L);
+    }
+
+    private void maybeRequestSystemCapture(long minIntervalMs) {
+        if (!systemCaptureMode || !config.enableWaterDrop || !config.waterDropRefraction) return;
+        if (bgCaptureHelper == null || !isAttachedToWindow()) return;
+
+        int w = getWidth();
+        int h = getHeight();
+        if (w <= 0 || h <= 0) {
+            w = getResources().getDisplayMetrics().widthPixels;
+            h = getResources().getDisplayMetrics().heightPixels;
+        }
+        getLocationOnScreen(screenLocTmp);
+        float effCx = getEffectiveCx();
+        float effCy = getEffectiveCy();
+        float screenCx = effCx + screenLocTmp[0];
+        float screenCy = effCy + screenLocTmp[1];
+        float halfExtent = Math.max(dp(180f), getEffectiveRadius() * (config.waterDropMaxRadiusMultiplier + 1.15f));
+
+        View[] excluded = excludeTouchView != null
+                ? new View[]{this, excludeTouchView}
+                : new View[]{this};
+
+        final int captureToken = sysCaptureSessionToken;
+        bgCaptureHelper.requestCapture(this, screenCx, screenCy, halfExtent, w, h, minIntervalMs, excluded,
+                new BgCaptureHelper.Callback() {
+                    @Override
+                    public void onCaptured(Bitmap bitmap, Rect cropRectScreen, long timestampMs) {
+                        if (!isAttachedToWindow() || bitmap == null || bitmap.isRecycled()) return;
+                        if (captureToken != sysCaptureSessionToken) return;
+                        lastSysCaptureCompleteMs = timestampMs;
+                        unlockRefractFadingOut = false;
+                        refractWeight = 1f;
+                        getLocationOnScreen(screenLocTmp);
+                        float ox = cropRectScreen.left - screenLocTmp[0];
+                        float oy = cropRectScreen.top - screenLocTmp[1];
+                        float sx = cropRectScreen.width() / (float) Math.max(1, bitmap.getWidth());
+                        float sy = cropRectScreen.height() / (float) Math.max(1, bitmap.getHeight());
+                        setLiveBackground(bitmap, ox, oy, sx, sy);
+                    }
+
+                    @Override
+                    public void onUnavailable() {
+                        if (captureToken != sysCaptureSessionToken) return;
+                        // Never keep a stale lockscreen/app capture when a secure/unavailable layer is below
+                        setLiveBackground(null, 0f, 0f, 1f, 1f);
+                    }
+                });
+    }
+
     public void updateConfig(AnimConfig newConfig) {
         this.config = newConfig == null ? new AnimConfig() : newConfig.copy();
+        this.liveBgDirty = true;
+        if (!this.config.enableWaves) waves.clear();
+        if (!this.config.enableWaterDrop) {
+            waterDrops.clear();
+            droplets.clear();
+        }
+        if (!this.config.enableSparks) sparks.clear();
+        if (!this.config.enableEmojis) particles.clear();
         applyWaveBlurEffect();
         updateHolePath();
+        waterDropView.invalidate();
+        waveGlowView.invalidate();
+        foregroundView.invalidate();
     }
 
     public void setSensorGeometry(float centerX, float centerY, float radiusPx) {
@@ -157,14 +286,29 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         if (!config.enabled) return;
         isPressed = true;
         waveSpawnAccumSec = 0f;
+        waterSpawnAccumSec = 0f;
         sparkSpawnAccumSec = 0f;
         emojiSpawnAccumSec = 0f;
+        removeCallbacks(deferredUnlockCapture1);
+        removeCallbacks(deferredUnlockCapture2);
         setVisibility(VISIBLE);
         applyWaveBlurEffect();
         updateHolePath();
 
+        if (systemCaptureMode && config.enableWaterDrop && config.waterDropRefraction) {
+            refractWeight = 1f;
+            unlockRefractFadingOut = false;
+            long staleMs = SystemClock.uptimeMillis() - lastSysCaptureCompleteMs;
+            if (liveBgBitmap == null || staleMs > 120L) {
+                maybeRequestSystemCapture(85L);
+            }
+        }
+
         if (config.enableWaves) {
             spawnWave(false);
+        }
+        if (config.enableWaterDrop) {
+            spawnWaterDrop(false);
         }
         if (config.enableSparks) {
             spawnSparkBurst(Math.max(18, config.sparkBurstCount / 2), 0.95f);
@@ -186,8 +330,21 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         applyWaveBlurEffect();
         updateHolePath();
 
+        if (systemCaptureMode && config.enableWaterDrop && config.waterDropRefraction) {
+            // Smoothly fade off any pre-unlock lockscreen snapshot during Keyguard exit,
+            // then sample the newly revealed screen once the transition clears
+            sysCaptureSessionToken++;
+            unlockRefractFadingOut = true;
+            unlockFadeElapsedSec = 0f;
+            postDelayed(deferredUnlockCapture1, 220L);
+            postDelayed(deferredUnlockCapture2, 360L);
+        }
+
         if (config.enableWaves) {
             spawnWave(true);
+        }
+        if (config.enableWaterDrop) {
+            spawnWaterDrop(true);
         }
         if (config.enableSparks) {
             spawnSparkBurst(config.sparkBurstCount, 1.35f);
@@ -201,11 +358,18 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
     public void clearAnimations() {
         isPressed = false;
         waves.clear();
+        waterDrops.clear();
+        droplets.clear();
         sparks.clear();
         particles.clear();
+        removeCallbacks(deferredUnlockCapture1);
+        removeCallbacks(deferredUnlockCapture2);
         bgBlurActivity = 0f;
         activeBlurEdgeAlpha = 0f;
         sparkRingAlpha = 0f;
+        unlockRefractFadingOut = false;
+        refractWeight = 1f;
+        invalidateBackgroundCapture();
         hideBgBlur();
         stopLoop();
         setVisibility(GONE);
@@ -229,6 +393,8 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        removeCallbacks(deferredUnlockCapture1);
+        removeCallbacks(deferredUnlockCapture2);
         stopLoop();
         bgBlurDrawable = null;
         blurReflectionChecked = false;
@@ -252,6 +418,22 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
             while (waveSpawnAccumSec >= intervalSec) {
                 waveSpawnAccumSec -= intervalSec;
                 spawnWave(false);
+            }
+        }
+
+        // 1b. Spawn water drops while pressed + periodically refresh live bg capture
+        if (isPressed && config.enableWaterDrop) {
+            float wdInterval = Math.max(0.18f, (config.waterDropDurationMs / 1000f) / Math.max(1, config.waterDropCount));
+            waterSpawnAccumSec += dt;
+            while (waterSpawnAccumSec >= wdInterval) {
+                waterSpawnAccumSec -= wdInterval;
+                spawnWaterDrop(false);
+            }
+            if (systemCaptureMode && config.waterDropRefraction) {
+                long staleMs = SystemClock.uptimeMillis() - lastSysCaptureCompleteMs;
+                if (staleMs > 260L) {
+                    maybeRequestSystemCapture(240L);
+                }
             }
         }
 
@@ -297,6 +479,37 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
             if (r > leadWaveRadius) {
                 leadWaveRadius = r;
                 leadWaveAlpha = a;
+            }
+        }
+
+        // Update water drops + drifting droplets
+        float maxWdAlpha = 0f;
+        float leadWdRadius = getEffectiveRadius() * 1.05f;
+        float leadWdAlpha = 0f;
+        Iterator<WaterDropWave> wdit = waterDrops.iterator();
+        while (wdit.hasNext()) {
+            WaterDropWave wd = wdit.next();
+            wd.age += dt;
+            if (wd.age >= wd.maxAge) {
+                wdit.remove();
+                continue;
+            }
+            float t = wd.age / wd.maxAge;
+            float a = computeWaterAlpha(t);
+            if (a > maxWdAlpha) maxWdAlpha = a;
+            float r = wd.startRadius + (wd.endRadius - wd.startRadius) * easeOutQuart(t);
+            if (r > leadWdRadius) {
+                leadWdRadius = r;
+                leadWdAlpha = a;
+            }
+        }
+
+        Iterator<WaterDroplet> dit = droplets.iterator();
+        while (dit.hasNext()) {
+            WaterDroplet d = dit.next();
+            d.age += dt;
+            if (d.age >= d.maxAge) {
+                dit.remove();
             }
         }
 
@@ -367,25 +580,60 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
             p.angle += p.angularVel * dt;
         }
 
-        // Update matched system BackgroundBlurDrawable
-        boolean blurActive = config.enableWaves && config.systemBgBlurEnabled && (isPressed || !waves.isEmpty());
+        // Update matched system BackgroundBlurDrawable across Waves and/or Water Drop
+        boolean waveBlurActive = config.enableWaves && config.systemBgBlurEnabled && (isPressed || !waves.isEmpty());
+        boolean wdBlurActive = config.enableWaterDrop && config.waterDropBlurRadiusPx > 0 && (isPressed || !waterDrops.isEmpty());
+        boolean blurActive = waveBlurActive || wdBlurActive;
+
+        float combinedMaxAlpha = Math.max(
+                waveBlurActive ? maxWaveAlpha : 0f,
+                wdBlurActive ? maxWdAlpha : 0f);
+        float combinedLeadAlpha = Math.max(
+                waveBlurActive ? leadWaveAlpha : 0f,
+                wdBlurActive ? leadWdAlpha : 0f);
+        float matchedRadius = waveBlurActive && wdBlurActive
+                ? Math.max(leadWaveRadius, leadWdRadius)
+                : (waveBlurActive ? leadWaveRadius : leadWdRadius);
+
         float targetBlur = blurActive
-                ? Math.max(isPressed ? 0.88f : 0f, Math.max(maxWaveAlpha, leadWaveAlpha))
+                ? Math.max(isPressed ? 0.85f : 0f, Math.max(combinedMaxAlpha, combinedLeadAlpha))
                 : 0f;
         float lerpRate = targetBlur > bgBlurActivity ? 12f : 6.0f;
         bgBlurActivity += (targetBlur - bgBlurActivity) * Math.min(1f, lerpRate * dt);
-        if (bgBlurActivity < 0.01f && !isPressed && waves.isEmpty()) {
+        if (bgBlurActivity < 0.01f && !isPressed && waves.isEmpty() && waterDrops.isEmpty()) {
             bgBlurActivity = 0f;
         }
-        activeBlurCircleRadius = leadWaveRadius;
-        activeBlurEdgeAlpha = bgBlurActivity;
-        updateSystemBackgroundBlur(leadWaveRadius, bgBlurActivity);
+        activeBlurCircleRadius = matchedRadius;
+        activeBlurEdgeAlpha = waveBlurActive ? bgBlurActivity : 0f;
 
+        int targetBlurPx = 0;
+        if (waveBlurActive) targetBlurPx = Math.max(targetBlurPx, config.systemBgBlurRadiusPx);
+        if (wdBlurActive) {
+            // When refraction background texture is active, keep AOSP system blur gentler behind clear glass
+            float scale = (config.waterDropRefraction && liveBgBitmap != null) ? 0.55f : 1.0f;
+            targetBlurPx = Math.max(targetBlurPx, Math.round(config.waterDropBlurRadiusPx * scale));
+        }
+        updateSystemBackgroundBlur(matchedRadius, bgBlurActivity, targetBlurPx, waveBlurActive);
+
+        waterDropView.invalidate();
         waveGlowView.invalidate();
         foregroundView.invalidate();
 
-        if (!isPressed && waves.isEmpty() && sparks.isEmpty() && particles.isEmpty()
+        if (unlockRefractFadingOut) {
+            unlockFadeElapsedSec += dt;
+            float fadeK = Math.max(0f, 1f - unlockFadeElapsedSec / 0.14f);
+            refractWeight = fadeK;
+            if (fadeK <= 0.005f) {
+                unlockRefractFadingOut = false;
+                refractWeight = 0f;
+                setLiveBackground(null, 0f, 0f, 1f, 1f);
+            }
+        }
+
+        if (!isPressed && waves.isEmpty() && waterDrops.isEmpty() && droplets.isEmpty()
+                && sparks.isEmpty() && particles.isEmpty()
                 && bgBlurActivity <= 0.01f && sparkRingAlpha <= 0.01f) {
+            invalidateBackgroundCapture();
             hideBgBlur();
             stopLoop();
             setVisibility(GONE);
@@ -412,6 +660,49 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         w.color = resolveWaveColor(waves.size());
         w.strokeWidth = dp(config.waveStrokeDp) * (isUnlockPulse ? 1.3f : 1.0f);
         waves.add(w);
+    }
+
+    private void spawnWaterDrop(boolean isUnlockPulse) {
+        if (waterDrops.size() >= MAX_WATER_DROPS) {
+            waterDrops.remove(0);
+        }
+        WaterDropWave wd = new WaterDropWave();
+        float r0 = getEffectiveRadius();
+        wd.startRadius = r0 * 0.94f;
+        float mult = config.waterDropMaxRadiusMultiplier * (isUnlockPulse ? 1.20f : 1.0f);
+        wd.endRadius = r0 * mult;
+        wd.maxAge = (config.waterDropDurationMs / 1000f) * (isUnlockPulse ? 0.94f : 1.0f);
+        wd.bandWidth = Math.max(dp(18f), r0 * 0.36f) * (isUnlockPulse ? 1.15f : 1.0f);
+        wd.color = resolveWaterColor(waterDrops.size());
+        wd.isUnlockPulse = isUnlockPulse;
+        waterDrops.add(wd);
+
+        if (config.waterDropDroplets) {
+            int count = config.waterDropDropletCount + (isUnlockPulse ? 6 : 0);
+            spawnWaterDroplets(count, r0, wd.endRadius, wd.maxAge, wd.color, isUnlockPulse);
+        }
+    }
+
+    private void spawnWaterDroplets(int count, float r0, float endR, float baseDurationSec, int color, boolean isUnlockPulse) {
+        if (count <= 0) return;
+        float step = (float) (Math.PI * 2.0 / count);
+        float baseOffset = random.nextFloat() * 6.283f;
+        for (int i = 0; i < count; i++) {
+            if (droplets.size() >= MAX_DROPLETS) {
+                droplets.remove(0);
+            }
+            WaterDroplet d = new WaterDroplet();
+            d.angle = baseOffset + i * step + (random.nextFloat() - 0.5f) * step * 0.85f;
+            d.startRadius = r0 * (1.00f + random.nextFloat() * 0.16f);
+            float travelScale = (0.58f + random.nextFloat() * 0.52f) * (isUnlockPulse ? 1.08f : 1.0f);
+            d.endRadius = d.startRadius + (endR - r0) * travelScale;
+            d.swirlAmp = (random.nextFloat() - 0.5f) * 0.34f;
+            d.sizePx = dp(2.0f + random.nextFloat() * 2.2f);
+            d.maxAge = baseDurationSec * (0.72f + random.nextFloat() * 0.36f);
+            d.twinklePhase = random.nextFloat() * 6.283f;
+            d.color = color;
+            droplets.add(d);
+        }
     }
 
     private void spawnSparkBurst(int count, float speedMultiplier) {
@@ -542,6 +833,26 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         }
     }
 
+    private int resolveWaterColor(int index) {
+        if (config.waterDropColorMode == AnimConfig.WATER_COLOR_ACCENT) {
+            try {
+                int resId = (index % 2 == 0)
+                        ? android.R.color.system_accent1_200
+                        : android.R.color.system_accent1_400;
+                return getResources().getColor(resId, getContext().getTheme());
+            } catch (Throwable t) {
+                return 0xFF8EEBFF;
+            }
+        } else if (config.waterDropColorMode == AnimConfig.WATER_COLOR_RAINBOW) {
+            float hue = (hueShift + index * 52f) % 360f;
+            return Color.HSVToColor(255, new float[]{hue, 0.72f, 1.0f});
+        } else if (config.waterDropColorMode == AnimConfig.WATER_COLOR_CUSTOM) {
+            return config.waterDropCustomColor | 0xFF000000;
+        } else {
+            return 0xFF8CF2FF;
+        }
+    }
+
     private void ensureBgBlurDrawable() {
         if (bgBlurDrawable != null || blurReflectionChecked || !blurSupported) return;
         if (!isAttachedToWindow()) return;
@@ -567,8 +878,8 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         }
     }
 
-    private void updateSystemBackgroundBlur(float matchedRadiusPx, float activity) {
-        if (!config.enableWaves || !config.systemBgBlurEnabled || config.systemBgBlurRadiusPx <= 0 || activity <= 0.01f) {
+    private void updateSystemBackgroundBlur(float matchedRadiusPx, float activity, int maxBlurPx, boolean allowFeather) {
+        if (maxBlurPx <= 0 || activity <= 0.01f) {
             hideBgBlur();
             return;
         }
@@ -582,7 +893,8 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
             float effCx = getEffectiveCx();
             float effCy = getEffectiveCy();
             float minR = getEffectiveRadius() * 1.05f;
-            float maxR = getEffectiveRadius() * Math.max(1.4f, config.waveMaxRadiusMultiplier * 1.05f);
+            float maxMult = Math.max(config.waveMaxRadiusMultiplier, config.waterDropMaxRadiusMultiplier);
+            float maxR = getEffectiveRadius() * Math.max(1.4f, maxMult * 1.05f);
             float r = Math.max(minR, Math.min(maxR, matchedRadiusPx));
 
             int left = Math.round(effCx - r);
@@ -601,8 +913,9 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
             }
 
             float normExp = Math.max(0f, Math.min(1f, (r - minR) / Math.max(1f, maxR - minR)));
-            float featherAtten = config.systemBgBlurFeather ? (1f - 0.55f * normExp * normExp) : 1f;
-            int blurPx = Math.max(1, Math.round(config.systemBgBlurRadiusPx * activity * featherAtten));
+            boolean useFeather = allowFeather ? config.systemBgBlurFeather : true;
+            float featherAtten = useFeather ? (1f - 0.55f * normExp * normExp) : 1f;
+            int blurPx = Math.max(1, Math.round(maxBlurPx * activity * featherAtten));
             mSetBlurRadius.invoke(bgBlurDrawable, blurPx);
             bgBlurDrawable.setAlpha(Math.min(255, Math.max(0, Math.round(255f * activity))));
             bgBlurView.invalidate();
@@ -632,9 +945,26 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         return (float) Math.pow(1f - f, 1.75);
     }
 
+    private static float computeWaterAlpha(float t) {
+        if (t < 0.08f) {
+            return t / 0.08f;
+        }
+        if (t < 0.34f) {
+            return 1f;
+        }
+        float f = (t - 0.34f) / 0.66f;
+        return (float) Math.pow(1f - f, 1.55);
+    }
+
     private static float easeOutCubic(float t) {
         float inv = 1f - t;
         return 1f - inv * inv * inv;
+    }
+
+    private static float easeOutQuart(float t) {
+        float inv = 1f - t;
+        float inv2 = inv * inv;
+        return 1f - inv2 * inv2;
     }
 
     private float dp(float v) {
@@ -653,6 +983,28 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         int color;
         float strokeWidth;
         boolean isUnlockPulse;
+    }
+
+    private static final class WaterDropWave {
+        float startRadius;
+        float endRadius;
+        float age;
+        float maxAge;
+        float bandWidth;
+        int color;
+        boolean isUnlockPulse;
+    }
+
+    private static final class WaterDroplet {
+        float angle;
+        float startRadius;
+        float endRadius;
+        float swirlAmp;
+        float sizePx;
+        float age;
+        float maxAge;
+        float twinklePhase;
+        int color;
     }
 
     private static final class SparkParticle {
@@ -695,6 +1047,138 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         float baseScale;
         float wobblePhase, wobbleFreq, wobbleAmp;
         float age, maxAge;
+    }
+
+    /**
+     * Volumetric Water Drop + real optical background refraction/dispersion layer (AGSL on Android 13+,
+     * with clean dual-ring glow fallback on older APIs).
+     */
+    private final class WaterDropView extends View {
+        private final Paint shaderPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fallbackRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint fallbackHaloPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private WaterDropShader waterShader;
+        private boolean shaderFailed = false;
+
+        WaterDropView(Context context) {
+            super(context);
+            fallbackRingPaint.setStyle(Paint.Style.STROKE);
+            fallbackHaloPaint.setStyle(Paint.Style.FILL);
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            if (waterDrops.isEmpty()) return;
+
+            int saveCount = -1;
+            if (clipSensorHole && isPressed) {
+                saveCount = canvas.save();
+                canvas.clipOutPath(sensorHolePath);
+            }
+
+            float effCx = getEffectiveCx();
+            float effCy = getEffectiveCy();
+
+            boolean useShader = Build.VERSION.SDK_INT >= 33 && !shaderFailed && canvas.isHardwareAccelerated();
+            if (useShader) {
+                try {
+                    if (waterShader == null) {
+                        waterShader = new WaterDropShader();
+                        liveBgDirty = true;
+                        android.util.Log.i("FingerprintFX.Shader", "WaterDropShader compiled OK");
+                    }
+                    if (liveBgDirty) {
+                        liveBgDirty = false;
+                        if (config.waterDropRefraction && liveBgBitmap != null && !liveBgBitmap.isRecycled()) {
+                            waterShader.setBackgroundTexture(liveBgBitmap, liveBgOffsetX, liveBgOffsetY, liveBgScaleX, liveBgScaleY);
+                        } else {
+                            waterShader.setBackgroundTexture(null, 0f, 0f, 1f, 1f);
+                        }
+                    } else if (!config.waterDropRefraction && waterShader.hasBackgroundTexture()) {
+                        waterShader.setBackgroundTexture(null, 0f, 0f, 1f, 1f);
+                    }
+
+                    int tintColor = resolveWaterColor(waterDrops.size() - 1);
+                    float refractPx = config.waterDropRefraction
+                            ? dp(20f) * config.waterDropRefractionStrength
+                            : 0f;
+                    waterShader.setOptics(
+                            effCx,
+                            effCy,
+                            refractPx,
+                            config.waterDropDispersion,
+                            config.waterDropBlurRadiusPx,
+                            config.waterDropGlow,
+                            tintColor,
+                            systemCaptureMode ? refractWeight : 1f
+                    );
+
+                    float maxExtent = 0f;
+                    int activeCount = waterDrops.size();
+                    for (int slot = 0; slot < MAX_WATER_DROPS; slot++) {
+                        int idx = activeCount - 1 - slot;
+                        if (idx >= 0) {
+                            WaterDropWave wd = waterDrops.get(idx);
+                            float t = wd.age / wd.maxAge;
+                            float alpha = computeWaterAlpha(t) * (wd.isUnlockPulse ? 1.0f : 0.92f);
+                            float r = wd.startRadius + (wd.endRadius - wd.startRadius) * easeOutQuart(t);
+                            float bw = wd.bandWidth * (0.92f + 0.35f * t);
+                            waterShader.setWaveSlot(slot, r, t, alpha, bw);
+                            maxExtent = Math.max(maxExtent, r + bw * 2.4f);
+                        } else {
+                            waterShader.setWaveSlot(slot, 0f, 0f, 0f, 10f);
+                        }
+                    }
+
+                    if (maxExtent > 2f) {
+                        shaderPaint.setShader(waterShader);
+                        canvas.drawCircle(effCx, effCy, maxExtent, shaderPaint);
+                    }
+                } catch (Throwable t) {
+                    shaderFailed = true;
+                    android.util.Log.e("FingerprintFX.Shader", "WaterDropShader error: " + t.getMessage(), t);
+                    drawFallback(canvas, effCx, effCy);
+                }
+            } else {
+                drawFallback(canvas, effCx, effCy);
+            }
+
+            if (saveCount >= 0) {
+                canvas.restoreToCount(saveCount);
+            }
+        }
+
+        private void drawFallback(Canvas canvas, float effCx, float effCy) {
+            for (int i = 0; i < waterDrops.size(); i++) {
+                WaterDropWave wd = waterDrops.get(i);
+                float t = wd.age / wd.maxAge;
+                float alpha = computeWaterAlpha(t);
+                if (alpha <= 0.005f) continue;
+
+                float r = wd.startRadius + (wd.endRadius - wd.startRadius) * easeOutQuart(t);
+                float bw = wd.bandWidth;
+                int rgb = wd.color & 0x00FFFFFF;
+
+                int haloA = Math.round(58 * alpha * config.waterDropGlow);
+                int[] cols = new int[]{rgb, (haloA << 24) | rgb, rgb};
+                float[] stops = new float[]{0.45f, 0.78f, 1.0f};
+                fallbackHaloPaint.setShader(new RadialGradient(effCx, effCy, Math.max(2f, r + bw),
+                        cols, stops, Shader.TileMode.CLAMP));
+                canvas.drawCircle(effCx, effCy, r + bw, fallbackHaloPaint);
+
+                int rimA = Math.round(205 * alpha * config.waterDropGlow);
+                fallbackRingPaint.setColor((Math.min(255, rimA) << 24) | 0x00FFFFFF);
+                fallbackRingPaint.setStrokeWidth(Math.max(dp(2f), bw * 0.24f * (1f - 0.3f * t)));
+                canvas.drawCircle(effCx, effCy, r, fallbackRingPaint);
+
+                if (t > 0.08f) {
+                    float echoR = Math.max(wd.startRadius * 0.85f, r - bw * 1.48f);
+                    fallbackRingPaint.setColor((Math.min(255, Math.round(rimA * 0.55f)) << 24) | rgb);
+                    fallbackRingPaint.setStrokeWidth(Math.max(dp(1.2f), bw * 0.16f));
+                    canvas.drawCircle(effCx, effCy, echoR, fallbackRingPaint);
+                }
+            }
+        }
     }
 
     /**
@@ -810,9 +1294,10 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
         @Override
         protected void onDraw(Canvas canvas) {
             boolean hasWaves = !waves.isEmpty();
+            boolean hasDroplets = !droplets.isEmpty();
             boolean hasSparks = !sparks.isEmpty() || (config.enableSparks && sparkRingAlpha > 0.02f);
             boolean hasParticles = !particles.isEmpty();
-            if (!hasWaves && !hasSparks && !hasParticles) return;
+            if (!hasWaves && !hasDroplets && !hasSparks && !hasParticles) return;
 
             int saveCount = -1;
             if (clipSensorHole && isPressed) {
@@ -836,6 +1321,37 @@ public class UdfpsAnimView extends FrameLayout implements Choreographer.FrameCal
                     coreRingPaint.setColor((a << 24) | (w.color & 0x00FFFFFF));
                     coreRingPaint.setStrokeWidth(Math.max(1.5f, w.strokeWidth * 0.44f * (1f - 0.3f * t)));
                     canvas.drawCircle(effCx, effCy, r, coreRingPaint);
+                }
+            }
+
+            // 1b. Glowing drifting micro-droplets for Water Drop
+            if (hasDroplets) {
+                for (int i = 0; i < droplets.size(); i++) {
+                    WaterDroplet d = droplets.get(i);
+                    float t = d.age / d.maxAge;
+                    if (t >= 1f) continue;
+
+                    float env = t < 0.14f ? (t / 0.14f) : (float) Math.pow(1f - (t - 0.14f) / 0.86f, 1.45);
+                    float twinkle = 0.78f + 0.22f * (float) Math.sin(t * 7.5f + d.twinklePhase);
+                    float alpha = Math.max(0f, Math.min(1f, env * twinkle * config.waterDropGlow));
+                    if (alpha <= 0.01f) continue;
+
+                    float r = d.startRadius + (d.endRadius - d.startRadius) * easeOutQuart(t);
+                    float ang = d.angle + d.swirlAmp * (float) Math.sin(t * Math.PI * 0.85);
+                    float dx = effCx + (float) Math.cos(ang) * r;
+                    float dy = effCy + (float) Math.sin(ang) * r;
+
+                    int rgb = d.color & 0x00FFFFFF;
+                    float rad = d.sizePx * (0.85f + 0.25f * (1f - t));
+
+                    sparkGlowPaint.setColor((Math.min(255, Math.round(48 * alpha)) << 24) | rgb);
+                    canvas.drawCircle(dx, dy, rad * 3.8f, sparkGlowPaint);
+
+                    sparkGlowPaint.setColor((Math.min(255, Math.round(135 * alpha)) << 24) | rgb);
+                    canvas.drawCircle(dx, dy, rad * 2.1f, sparkGlowPaint);
+
+                    sparkHeadPaint.setColor((Math.min(255, Math.round(252 * alpha)) << 24) | 0x00FFFFFF);
+                    canvas.drawCircle(dx, dy, rad * 0.88f, sparkHeadPaint);
                 }
             }
 

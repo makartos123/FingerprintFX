@@ -8,13 +8,14 @@ An Xposed (LSPosed) module that adds customizable animations around the under-di
 
 ## Screenshots
 
-| Wave Circles & Blur | Falling Sparks | Physics Emojis |
-| :---: | :---: | :---: |
-| <img src="screenshots/waves.png" width="260" alt="Wave Circles with Blur" /> | <img src="screenshots/sparks.png" width="260" alt="Falling Sparks" /> | <img src="screenshots/emojis.png" width="260" alt="Physics Emojis" /> |
+| Wave Circles & Blur | Water Drop & Refraction | Falling Sparks | Physics Emojis |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/waves.png" width="210" alt="Wave Circles with Blur" /> | <img src="screenshots/water_drop.png" width="210" alt="Water Drop with Optical Refraction" /> | <img src="screenshots/sparks.png" width="210" alt="Falling Sparks" /> | <img src="screenshots/emojis.png" width="210" alt="Physics Emojis" /> |
 
 ## Features
 
 - **Wave Circles** — smoothly expanding rings with system background blur, soft glow, selectable color modes (system accent, rainbow, or custom color), and controls for speed, stroke thickness, count, and size.
+- **Water Drop & Optical Refraction** — volumetric ripple waves with live background optical distortion, color dispersion, soft blur, 3D lighting highlights, and drifting glowing particles (requires Android 13+ for shader refraction, with a clean visual fallback on Android 12).
 - **Falling Sparks** — fine dynamic sparks swirling around the scanner and smoothly falling under gravity, with customizable palettes and trail length.
 - **Physics Emojis** — smoothly scattering emojis around the fingerprint area with drag, flight direction options, and any custom emoji set.
 - **Mix & Match** — enable any effect on its own or combine multiple effects; the settings screen only shows options for active effects.
@@ -52,13 +53,14 @@ Requires JDK 17 (or 21) and Android SDK:
 
 ## Скриншоты
 
-| Волновые круги и размытие | Падающие искры | Эмодзи с физикой |
-| :---: | :---: | :---: |
-| <img src="screenshots/waves.png" width="260" alt="Волновые круги с размытием" /> | <img src="screenshots/sparks.png" width="260" alt="Падающие искры" /> | <img src="screenshots/emojis.png" width="260" alt="Эмодзи с физикой" /> |
+| Волновые круги и размытие | Водяная волна и преломление | Падающие искры | Эмодзи с физикой |
+| :---: | :---: | :---: | :---: |
+| <img src="screenshots/waves.png" width="210" alt="Волновые круги с размытием" /> | <img src="screenshots/water_drop.png" width="210" alt="Водяная волна с оптическим преломлением" /> | <img src="screenshots/sparks.png" width="210" alt="Падающие искры" /> | <img src="screenshots/emojis.png" width="210" alt="Эмодзи с физикой" /> |
 
 ## Возможности
 
 - **Волновые круги** — плавно расходящиеся кольца с системным размытием фона, мягким свечением, выбором цвета (акцент системы, радуга или свой цвет), настройкой скорости, толщины, количества и размера волн.
+- **Водяная волна и преломление** — объёмные круги на воде с оптическим искажением реального фона, дисперсией цветов, мягким размытием, бликами и светящимися частицами (оптическое преломление работает на Android 13 и выше, на Android 12 используется мягкий запасной вариант).
 - **Падающие искры** — мелкие динамические искры, закручивающиеся вокруг сканера и плавно падающие вниз под действием гравитации, с выбором палитры и длины следа.
 - **Эмодзи с физикой** — разлетающиеся вокруг отпечатка эмодзи с плавным затуханием скорости, выбором направления полёта и возможностью задать любой собственный набор символов.
 - **Комбинирование эффектов** — любой эффект можно включить отдельно или совмещать с остальными, а в настройках отображаются только параметры активных эффектов.
