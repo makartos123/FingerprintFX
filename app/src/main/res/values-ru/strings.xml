@@ -4,19 +4,39 @@
     <string name="status_active">Активно ✓</string>
     <string name="status_inactive">Включите в LSPosed</string>
     <string name="btn_test_unlock">Разблокировка</string>
+    <string name="btn_test_error">Ошибка</string>
     <string name="preview_hint">Удерживайте для теста</string>
+    <string name="preview_bg_grid">Сетка</string>
+    <string name="preview_bg_wallpaper">Обои</string>
+    <string name="preview_bg_light">Светлый</string>
+    <string name="preview_bg_aod">Чёрный AOD</string>
+
+    <string name="presets_label">Пресеты</string>
+    <string name="preset_water">Водная гладь</string>
+    <string name="preset_sparks">Вихрь искр</string>
+    <string name="preset_flux">Поток плазмы</string>
+    <string name="preset_lens">Жидкая линза</string>
+    <string name="preset_emojis">Салют эмодзи</string>
+    <string name="preset_minimal">Минимал</string>
 
     <string name="section_general">Основные</string>
     <string name="enable_module">Включить анимацию</string>
     <string name="active_effects">Эффекты</string>
     <string name="effect_waves">Волны</string>
     <string name="effect_water_drop">Водяная волна</string>
+    <string name="effect_flux">Поток</string>
+    <string name="effect_flare">Вспышка</string>
     <string name="effect_sparks">Искры</string>
     <string name="effect_emojis">Эмодзи</string>
     <string name="hide_stock_ripple">Скрыть стандартную анимацию Pixel</string>
+    <string name="enable_error_feedback">Пульсация при ошибке</string>
     <string name="show_lockscreen">Экран блокировки</string>
     <string name="show_aod">Always-On Display</string>
+    <string name="aod_brightness">Яркость на AOD</string>
+    <string name="aod_disable_refraction">Упрощать преломление на AOD</string>
     <string name="show_biometric_prompt">Окно биометрии в приложениях</string>
+    <string name="master_brightness">Общая яркость</string>
+    <string name="master_speed">Скорость анимации</string>
     <string name="language_label">Язык</string>
     <string name="lang_system">Системный</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">Акцент системы</string>
     <string name="color_rainbow">Радуга</string>
     <string name="color_custom">Свой</string>
+    <string name="color_duo">Двойной</string>
+    <string name="color_primary">Основной цвет</string>
+    <string name="color_secondary">Второй цвет</string>
+    <string name="hex_dialog_title">Введите HEX-цвет</string>
+    <string name="hex_dialog_ok">Применить</string>
+    <string name="hex_dialog_cancel">Отмена</string>
     <string name="system_bg_blur">Размытие фона</string>
     <string name="system_bg_blur_radius">Сила размытия фона</string>
     <string name="system_bg_blur_feather">Плавный край размытия</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">Водяная волна</string>
     <string name="water_color_icy">Лёд</string>
+    <string name="water_lens_mode">Выпуклая линза</string>
+    <string name="water_lens_strength">Искажение линзы</string>
     <string name="water_refraction">Оптическое преломление</string>
     <string name="water_refraction_strength">Сила преломления</string>
     <string name="water_dispersion">Дисперсия цветов</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">Светящиеся частицы</string>
     <string name="water_droplet_count">Количество частиц</string>
 
-    <string name="section_sparks">Падающие искры</string>
+    <string name="section_flux">Поток плазмы</string>
+    <string name="flux_ribbons">Количество лент</string>
+    <string name="flux_turbulence">Турбулентность</string>
+    <string name="flux_thickness">Ширина лент</string>
+
+    <string name="section_flare">Лучи вспышки</string>
+    <string name="flare_rays">Количество лучей</string>
+    <string name="flare_length">Длина лучей</string>
+    <string name="flare_glow">Свечение ядра</string>
+
+    <string name="section_sparks">Светящиеся искры</string>
     <string name="spark_palette">Палитра</string>
     <string name="spark_palette_cyan">Голубой</string>
     <string name="spark_palette_gold">Золотой</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">Частота при удержании</string>
     <string name="spark_speed">Скорость</string>
     <string name="spark_trail">Длина следа</string>
+    <string name="spark_trail_glow">Свечение шлейфа</string>
     <string name="spark_size">Размер</string>
 
     <string name="section_emojis">Эмодзи</string>

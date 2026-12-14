@@ -4,19 +4,39 @@
     <string name="status_active">Activo ✓</string>
     <string name="status_inactive">Activar en LSPosed</string>
     <string name="btn_test_unlock">Desbloqueo</string>
+    <string name="btn_test_error">Error</string>
     <string name="preview_hint">Mantén pulsado para probar</string>
+    <string name="preview_bg_grid">Cuadrícula</string>
+    <string name="preview_bg_wallpaper">Fondo</string>
+    <string name="preview_bg_light">Claro</string>
+    <string name="preview_bg_aod">Negro AOD</string>
+
+    <string name="presets_label">Preajustes</string>
+    <string name="preset_water">Onda de agua</string>
+    <string name="preset_sparks">Vórtice de chispas</string>
+    <string name="preset_flux">Flujo de plasma</string>
+    <string name="preset_lens">Lente líquida</string>
+    <string name="preset_emojis">Explosión emoji</string>
+    <string name="preset_minimal">Minimalista</string>
 
     <string name="section_general">General</string>
     <string name="enable_module">Activar animación</string>
     <string name="active_effects">Efectos</string>
     <string name="effect_waves">Ondas</string>
     <string name="effect_water_drop">Gota de agua</string>
+    <string name="effect_flux">Flujo</string>
+    <string name="effect_flare">Destello</string>
     <string name="effect_sparks">Chispas</string>
     <string name="effect_emojis">Emojis</string>
     <string name="hide_stock_ripple">Ocultar ripple nativo de Pixel</string>
+    <string name="enable_error_feedback">Pulso en huella fallida</string>
     <string name="show_lockscreen">Pantalla de bloqueo</string>
     <string name="show_aod">Always-On Display</string>
+    <string name="aod_brightness">Brillo en AOD</string>
+    <string name="aod_disable_refraction">Simplificar refracción en AOD</string>
     <string name="show_biometric_prompt">Diálogo biométrico</string>
+    <string name="master_brightness">Brillo global</string>
+    <string name="master_speed">Velocidad de animación</string>
     <string name="language_label">Idioma</string>
     <string name="lang_system">Sistema</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">Acento del sistema</string>
     <string name="color_rainbow">Arcoíris</string>
     <string name="color_custom">Propio</string>
+    <string name="color_duo">Degradado dual</string>
+    <string name="color_primary">Color primario</string>
+    <string name="color_secondary">Color secundario</string>
+    <string name="hex_dialog_title">Introducir color HEX</string>
+    <string name="hex_dialog_ok">Aplicar</string>
+    <string name="hex_dialog_cancel">Cancelar</string>
     <string name="system_bg_blur">Desenfoque de fondo</string>
     <string name="system_bg_blur_radius">Fuerza de desenfoque de fondo</string>
     <string name="system_bg_blur_feather">Borde suave</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">Gota de agua</string>
     <string name="water_color_icy">Hielo</string>
+    <string name="water_lens_mode">Lente líquida convexa</string>
+    <string name="water_lens_strength">Aumento de lente</string>
     <string name="water_refraction">Refracción óptica</string>
     <string name="water_refraction_strength">Fuerza de refracción</string>
     <string name="water_dispersion">Dispersión de color</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">Gotas flotantes</string>
     <string name="water_droplet_count">Cantidad de gotas</string>
 
-    <string name="section_sparks">Chispas con caída</string>
+    <string name="section_flux">Flujo de plasma</string>
+    <string name="flux_ribbons">Cantidad de cintas</string>
+    <string name="flux_turbulence">Turbulencia</string>
+    <string name="flux_thickness">Grosor de cinta</string>
+
+    <string name="section_flare">Destello radial</string>
+    <string name="flare_rays">Cantidad de rayos</string>
+    <string name="flare_length">Longitud de rayos</string>
+    <string name="flare_glow">Brillo del núcleo</string>
+
+    <string name="section_sparks">Chispas luminosas</string>
     <string name="spark_palette">Paleta</string>
     <string name="spark_palette_cyan">Cian</string>
     <string name="spark_palette_gold">Dorado</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">Frecuencia al mantener</string>
     <string name="spark_speed">Velocidad</string>
     <string name="spark_trail">Longitud de estela</string>
+    <string name="spark_trail_glow">Brillo de estela</string>
     <string name="spark_size">Tamaño</string>
 
     <string name="section_emojis">Emojis</string>

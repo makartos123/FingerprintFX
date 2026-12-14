@@ -51,12 +51,34 @@ jobs:
           name: FingerprintFX-APK
           path: dist/*.apk
 
+      - name: Extract Release Changelog
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          python3 -c '
+          import os, re
+          tag = os.environ["GITHUB_REF_NAME"]
+          out = []
+          if os.path.exists("CHANGELOG.md"):
+              text = open("CHANGELOG.md", encoding="utf-8").read()
+              ver = re.escape(tag)
+              m1 = re.search(rf"^## {ver}\s*\n(.*?)(?=\n(?:---|## )|\Z)", text, re.M | re.S)
+              m2 = re.search(rf"^## {ver} \(Русский\)\s*\n(.*?)(?=\n(?:---|## )|\Z)", text, re.M | re.S)
+              if m1:
+                  out.append(f"## What'\''s New in {tag}\n\n" + m1.group(1).strip())
+              if m2:
+                  out.append(f"## Что нового в {tag}\n\n" + m2.group(1).strip())
+          os.makedirs("dist", exist_ok=True)
+          with open("dist/RELEASE_NOTES.md", "w", encoding="utf-8") as f:
+              f.write("\n\n---\n\n".join(out) if out else f"Release {tag}\n")
+          '
+
       - name: Create GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
           name: "Fingerprint FX ${{ github.ref_name }}"
           files: dist/*.apk
+          body_path: dist/RELEASE_NOTES.md
           generate_release_notes: true
 
       - name: Ensure Clean Release Title

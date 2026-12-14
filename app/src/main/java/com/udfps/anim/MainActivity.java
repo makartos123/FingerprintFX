@@ -1,6 +1,7 @@
 package com.udfps.anim;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -49,6 +50,7 @@ public class MainActivity extends Activity {
     private SharedPreferences prefs;
     private AnimConfig config;
     private UdfpsAnimView previewAnimView;
+    private View previewWallpaperView;
     private Bitmap previewWallpaperBitmap;
     private LinearLayout topAppBar;
     private ScrollView scrollView;
@@ -120,8 +122,14 @@ public class MainActivity extends Activity {
         FrameLayout preview = buildPreviewCard();
         LinearLayout.LayoutParams plp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(196));
-        plp.bottomMargin = dp(18);
+        plp.bottomMargin = dp(8);
         rootContent.addView(preview, plp);
+
+        LinearLayout bgBar = buildPreviewBgBar();
+        LinearLayout.LayoutParams blp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        blp.bottomMargin = dp(16);
+        rootContent.addView(bgBar, blp);
 
         controlsContainer = new LinearLayout(this);
         controlsContainer.setOrientation(LinearLayout.VERTICAL);
@@ -201,27 +209,16 @@ public class MainActivity extends Activity {
         card.setBackground(bg);
         card.setClipToOutline(true);
 
-        View wallpaper = new View(this) {
-            private final Paint orbPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint gridPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            private final Paint dotPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-
+        previewWallpaperView = new View(this) {
             @Override
             protected void onSizeChanged(int w, int h, int oldw, int oldh) {
                 super.onSizeChanged(w, h, oldw, oldh);
                 if (w > 1 && h > 1) {
-                    if (previewWallpaperBitmap == null
-                            || previewWallpaperBitmap.getWidth() != w
-                            || previewWallpaperBitmap.getHeight() != h) {
-                        previewWallpaperBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-                        Canvas c = new Canvas(previewWallpaperBitmap);
-                        c.drawColor(0xFF0D1322);
-                        renderWallpaper(c, w, h);
-                    }
+                    rebuildPreviewWallpaperBitmap(w, h);
                 }
                 if (previewAnimView != null) {
                     previewAnimView.setSensorGeometry(w * 0.5f, h * 0.50f, dp(30));
-                    previewAnimView.setLiveBackground(previewWallpaperBitmap, 0f, 0f, 1f, 1f);
+                    syncPreviewConfig();
                 }
             }
 
@@ -230,57 +227,11 @@ public class MainActivity extends Activity {
                 if (previewWallpaperBitmap != null && !previewWallpaperBitmap.isRecycled()) {
                     canvas.drawBitmap(previewWallpaperBitmap, 0f, 0f, null);
                 } else {
-                    renderWallpaper(canvas, getWidth(), getHeight());
+                    renderPreviewScene(canvas, getWidth(), getHeight());
                 }
-            }
-
-            private void renderWallpaper(Canvas canvas, float w, float h) {
-                drawOrb(canvas, w * 0.24f, h * 0.34f, w * 0.44f, 0x7A3B82F6);
-                drawOrb(canvas, w * 0.78f, h * 0.28f, w * 0.40f, 0x70EC4899);
-                drawOrb(canvas, w * 0.66f, h * 0.78f, w * 0.44f, 0x7506B6D4);
-                drawOrb(canvas, w * 0.28f, h * 0.76f, w * 0.38f, 0x6A8B5CF6);
-
-                // Subtle prism sweep & fine geometric lattice so optical refraction is crisp in preview
-                orbPaint.setShader(new LinearGradient(0f, h * 0.15f, w, h * 0.85f,
-                        new int[]{0x0000E5FF, 0x3838BDF8, 0x3CF472B6, 0x00A855F7},
-                        new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
-                canvas.drawRect(0f, 0f, w, h, orbPaint);
-
-                gridPaint.setStyle(Paint.Style.STROKE);
-                gridPaint.setStrokeWidth(dp(1.1f));
-                gridPaint.setColor(0x28E2E8F0);
-                float step = dp(24f);
-                for (float x = step * 0.5f; x < w; x += step) {
-                    canvas.drawLine(x, 0f, x, h, gridPaint);
-                }
-                for (float y = step * 0.5f; y < h; y += step) {
-                    canvas.drawLine(0f, y, w, y, gridPaint);
-                }
-
-                // Bright scattered bokeh highlights around sensor radius
-                float cx = w * 0.5f;
-                float cy = h * 0.5f;
-                dotPaint.setStyle(Paint.Style.FILL);
-                int[] pearlCols = {0x9938BDF8, 0x99F472B6, 0x99FACC15, 0x9934D399, 0x88FFFFFF};
-                float[][] pearls = {
-                        {-0.22f, -0.20f, 6.5f}, {0.21f, -0.22f, 5.5f},
-                        {-0.26f, 0.14f, 5.0f}, {0.25f, 0.18f, 7.0f},
-                        {0.02f, -0.32f, 4.5f}, {-0.08f, 0.31f, 5.5f}
-                };
-                for (int i = 0; i < pearls.length; i++) {
-                    dotPaint.setColor(pearlCols[i % pearlCols.length]);
-                    canvas.drawCircle(cx + w * pearls[i][0], cy + h * pearls[i][1], dp(pearls[i][2]), dotPaint);
-                }
-            }
-
-            private void drawOrb(Canvas c, float ox, float oy, float r, int color) {
-                if (r <= 1f) return;
-                orbPaint.setShader(new RadialGradient(ox, oy, r,
-                        color, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
-                c.drawCircle(ox, oy, r, orbPaint);
             }
         };
-        card.addView(wallpaper, new FrameLayout.LayoutParams(
+        card.addView(previewWallpaperView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         previewAnimView = new UdfpsAnimView(this);
@@ -289,25 +240,31 @@ public class MainActivity extends Activity {
         card.addView(previewAnimView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
-        TextView unlockBtn = new TextView(this);
-        unlockBtn.setText(getString(R.string.btn_test_unlock));
-        unlockBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
-        unlockBtn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        unlockBtn.setTextColor(cOnSecondaryContainer());
-        unlockBtn.setPadding(dp(14), dp(7), dp(14), dp(7));
-        GradientDrawable btnBg = new GradientDrawable();
-        btnBg.setCornerRadius(dp(20));
-        btnBg.setColor(cSecondaryContainer());
-        unlockBtn.setBackground(btnBg);
+        LinearLayout topRightBtns = new LinearLayout(this);
+        topRightBtns.setOrientation(LinearLayout.HORIZONTAL);
+
+        TextView errorBtn = buildPreviewPill(getString(R.string.btn_test_error), cSurfaceContainerHighest(), cOnSurface());
+        errorBtn.setOnClickListener(v -> {
+            animateSpringTap(v);
+            previewAnimView.onAuthError();
+        });
+        LinearLayout.LayoutParams eblp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        eblp.rightMargin = dp(6);
+        topRightBtns.addView(errorBtn, eblp);
+
+        TextView unlockBtn = buildPreviewPill(getString(R.string.btn_test_unlock), cSecondaryContainer(), cOnSecondaryContainer());
         unlockBtn.setOnClickListener(v -> {
             animateSpringTap(v);
             previewAnimView.onUnlockSuccess();
         });
+        topRightBtns.addView(unlockBtn);
+
         FrameLayout.LayoutParams btnLp = new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
                 Gravity.TOP | Gravity.END);
         btnLp.setMargins(dp(12), dp(12), dp(12), 0);
-        card.addView(unlockBtn, btnLp);
+        card.addView(topRightBtns, btnLp);
 
         TextView fpPad = new TextView(this);
         fpPad.setText("👆");
@@ -350,6 +307,159 @@ public class MainActivity extends Activity {
         return card;
     }
 
+    private TextView buildPreviewPill(String label, int bgColor, int fgColor) {
+        TextView btn = new TextView(this);
+        btn.setText(label);
+        btn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+        btn.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+        btn.setTextColor(fgColor);
+        btn.setPadding(dp(12), dp(7), dp(12), dp(7));
+        GradientDrawable btnBg = new GradientDrawable();
+        btnBg.setCornerRadius(dp(20));
+        btnBg.setColor(bgColor);
+        btn.setBackground(btnBg);
+        return btn;
+    }
+
+    private LinearLayout buildPreviewBgBar() {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        String[] labels = {
+                getString(R.string.preview_bg_grid),
+                getString(R.string.preview_bg_wallpaper),
+                getString(R.string.preview_bg_light),
+                getString(R.string.preview_bg_aod)
+        };
+        final List<TextView> chips = new ArrayList<>();
+        for (int i = 0; i < labels.length; i++) {
+            final int idx = i;
+            TextView chip = new TextView(this);
+            chip.setText(labels[i]);
+            chip.setGravity(Gravity.CENTER);
+            chip.setSingleLine(true);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11.5f);
+            chip.setPadding(dp(6), dp(7), dp(6), dp(7));
+            styleConnectedChip(chip, idx == config.previewBgMode, idx, labels.length);
+            chip.setOnClickListener(v -> {
+                animateSpringTap(v);
+                config.previewBgMode = idx;
+                for (int j = 0; j < chips.size(); j++) {
+                    styleConnectedChip(chips.get(j), j == idx, j, labels.length);
+                }
+                if (previewWallpaperView != null) {
+                    int w = previewWallpaperView.getWidth();
+                    int h = previewWallpaperView.getHeight();
+                    if (w > 1 && h > 1) {
+                        rebuildPreviewWallpaperBitmap(w, h);
+                        previewWallpaperView.invalidate();
+                    }
+                }
+                onConfigChanged();
+            });
+            chips.add(chip);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.leftMargin = dp(3);
+            row.addView(chip, lp);
+        }
+        return row;
+    }
+
+    private void rebuildPreviewWallpaperBitmap(int w, int h) {
+        if (w <= 1 || h <= 1) return;
+        if (previewWallpaperBitmap == null
+                || previewWallpaperBitmap.getWidth() != w
+                || previewWallpaperBitmap.getHeight() != h) {
+            previewWallpaperBitmap = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        }
+        Canvas c = new Canvas(previewWallpaperBitmap);
+        renderPreviewScene(c, w, h);
+    }
+
+    private void renderPreviewScene(Canvas canvas, float w, float h) {
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        if (config.previewBgMode == AnimConfig.PREVIEW_BG_AOD) {
+            canvas.drawColor(Color.BLACK);
+            p.setColor(0x33FFFFFF);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(dp(18));
+            canvas.drawText("12:45", w * 0.5f, dp(34), p);
+            return;
+        }
+
+        if (config.previewBgMode == AnimConfig.PREVIEW_BG_LIGHT) {
+            p.setShader(new LinearGradient(0f, 0f, w, h,
+                    new int[]{0xFFF1F5F9, 0xFFE0F2FE, 0xFFFCE7F3},
+                    new float[]{0f, 0.52f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, p);
+            p.setShader(null);
+            p.setStyle(Paint.Style.STROKE);
+            p.setStrokeWidth(dp(1.1f));
+            p.setColor(0x28334155);
+            float step = dp(24f);
+            for (float x = step * 0.5f; x < w; x += step) canvas.drawLine(x, 0f, x, h, p);
+            for (float y = step * 0.5f; y < h; y += step) canvas.drawLine(0f, y, w, y, p);
+            p.setStyle(Paint.Style.FILL);
+            int[] cols = {0x992563EB, 0x99DB2777, 0x990D9488, 0x99D97706};
+            float[][] dots = {{-0.23f, -0.20f, 7f}, {0.23f, -0.20f, 6f}, {-0.25f, 0.16f, 5.5f}, {0.24f, 0.19f, 7.5f}};
+            for (int i = 0; i < dots.length; i++) {
+                p.setColor(cols[i]);
+                canvas.drawCircle(w * 0.5f + w * dots[i][0], h * 0.5f + h * dots[i][1], dp(dots[i][2]), p);
+            }
+            return;
+        }
+
+        if (config.previewBgMode == AnimConfig.PREVIEW_BG_WALLPAPER) {
+            p.setShader(new LinearGradient(0f, 0f, w, h,
+                    new int[]{0xFF090D16, 0xFF1E1B4B, 0xFF0F172A},
+                    new float[]{0f, 0.55f, 1f}, Shader.TileMode.CLAMP));
+            canvas.drawRect(0f, 0f, w, h, p);
+            drawSceneOrb(canvas, p, w * 0.22f, h * 0.25f, w * 0.52f, 0x99F97316);
+            drawSceneOrb(canvas, p, w * 0.78f, h * 0.70f, w * 0.50f, 0xAA06B6D4);
+            drawSceneOrb(canvas, p, w * 0.50f, h * 0.50f, w * 0.42f, 0x66EC4899);
+            p.setShader(null);
+            p.setColor(0x55FFFFFF);
+            p.setTextAlign(Paint.Align.CENTER);
+            p.setTextSize(dp(22));
+            canvas.drawText("12:45", w * 0.5f, dp(36), p);
+            return;
+        }
+
+        // Default PREVIEW_BG_GRID: rich bokeh orbs + crisp refraction test lattice
+        canvas.drawColor(0xFF0D1322);
+        drawSceneOrb(canvas, p, w * 0.24f, h * 0.34f, w * 0.44f, 0x7A3B82F6);
+        drawSceneOrb(canvas, p, w * 0.78f, h * 0.28f, w * 0.40f, 0x70EC4899);
+        drawSceneOrb(canvas, p, w * 0.66f, h * 0.78f, w * 0.44f, 0x7506B6D4);
+        drawSceneOrb(canvas, p, w * 0.28f, h * 0.76f, w * 0.38f, 0x6A8B5CF6);
+        p.setShader(new LinearGradient(0f, h * 0.15f, w, h * 0.85f,
+                new int[]{0x0000E5FF, 0x3838BDF8, 0x3CF472B6, 0x00A855F7},
+                new float[]{0f, 0.35f, 0.65f, 1f}, Shader.TileMode.CLAMP));
+        canvas.drawRect(0f, 0f, w, h, p);
+        p.setShader(null);
+        p.setStyle(Paint.Style.STROKE);
+        p.setStrokeWidth(dp(1.1f));
+        p.setColor(0x28E2E8F0);
+        float step = dp(24f);
+        for (float x = step * 0.5f; x < w; x += step) canvas.drawLine(x, 0f, x, h, p);
+        for (float y = step * 0.5f; y < h; y += step) canvas.drawLine(0f, y, w, y, p);
+        p.setStyle(Paint.Style.FILL);
+        int[] pearlCols = {0x9938BDF8, 0x99F472B6, 0x99FACC15, 0x9934D399, 0x88FFFFFF};
+        float[][] pearls = {
+                {-0.22f, -0.20f, 6.5f}, {0.21f, -0.22f, 5.5f},
+                {-0.26f, 0.14f, 5.0f}, {0.25f, 0.18f, 7.0f},
+                {0.02f, -0.32f, 4.5f}, {-0.08f, 0.31f, 5.5f}
+        };
+        for (int i = 0; i < pearls.length; i++) {
+            p.setColor(pearlCols[i % pearlCols.length]);
+            canvas.drawCircle(w * 0.5f + w * pearls[i][0], h * 0.5f + h * pearls[i][1], dp(pearls[i][2]), p);
+        }
+    }
+
+    private void drawSceneOrb(Canvas c, Paint p, float ox, float oy, float r, int color) {
+        if (r <= 1f) return;
+        p.setShader(new RadialGradient(ox, oy, r, color, color & 0x00FFFFFF, Shader.TileMode.CLAMP));
+        c.drawCircle(ox, oy, r, p);
+    }
+
     private void rebuildControlsPreservingScroll() {
         final int y = scrollView != null ? scrollView.getScrollY() : 0;
         rebuildControls();
@@ -377,9 +487,14 @@ public class MainActivity extends Activity {
             scheduleRebuild();
         });
         if (config.enabled) {
+            gen.addCustomRow(this::addPresetRow);
             gen.addCustomRow(this::addEffectToggleChips);
             gen.addSwitch(getString(R.string.hide_stock_ripple), config.hideStockRipple, v -> {
                 config.hideStockRipple = v;
+                onConfigChanged();
+            });
+            gen.addSwitch(getString(R.string.enable_error_feedback), config.enableErrorFeedback, v -> {
+                config.enableErrorFeedback = v;
                 onConfigChanged();
             });
             gen.addSwitch(getString(R.string.show_lockscreen), config.showOnLockscreen, v -> {
@@ -389,11 +504,33 @@ public class MainActivity extends Activity {
             gen.addSwitch(getString(R.string.show_aod), config.showOnAod, v -> {
                 config.showOnAod = v;
                 onConfigChanged();
+                scheduleRebuild();
             });
+            if (config.showOnAod) {
+                gen.addSlider(getString(R.string.aod_brightness),
+                        config.aodBrightness * 100f, 15, 100, 1f, "%", v -> {
+                            config.aodBrightness = v / 100f;
+                            onConfigChanged();
+                        });
+                gen.addSwitch(getString(R.string.aod_disable_refraction), config.aodDisableRefraction, v -> {
+                    config.aodDisableRefraction = v;
+                    onConfigChanged();
+                });
+            }
             gen.addSwitch(getString(R.string.show_biometric_prompt), config.showOnBiometricPrompt, v -> {
                 config.showOnBiometricPrompt = v;
                 onConfigChanged();
             });
+            gen.addSlider(getString(R.string.master_brightness),
+                    config.masterBrightness * 100f, 25, 150, 1f, "%", v -> {
+                        config.masterBrightness = v / 100f;
+                        onConfigChanged();
+                    });
+            gen.addSlider(getString(R.string.master_speed),
+                    config.masterSpeed * 10f, 4, 18, 0.1f, "x", v -> {
+                        config.masterSpeed = v;
+                        onConfigChanged();
+                    });
         }
         gen.addCustomRow(this::addLanguageRow);
         gen.finish();
@@ -403,31 +540,14 @@ public class MainActivity extends Activity {
             return;
         }
 
-        // 2. Wave Circles (only shown when enabled)
+        // 2. Wave Circles
         if (config.enableWaves) {
             SectionBuilder wave = startSection(getString(R.string.section_waves));
-            wave.addCustomRow(v -> {
-                addSegmentedRow(v, getString(R.string.wave_color_mode),
-                        new String[]{
-                                getString(R.string.color_accent),
-                                getString(R.string.color_rainbow),
-                                getString(R.string.color_custom)
-                        }, config.waveColorMode, idx -> {
-                            boolean wasCustom = config.waveColorMode == AnimConfig.COLOR_CUSTOM;
-                            boolean nowCustom = idx == AnimConfig.COLOR_CUSTOM;
-                            config.waveColorMode = idx;
-                            onConfigChanged();
-                            if (wasCustom != nowCustom) {
-                                scheduleRebuild();
-                            }
-                        });
-                if (config.waveColorMode == AnimConfig.COLOR_CUSTOM) {
-                    addColorSwatchRow(v, config.waveCustomColor, c -> {
-                        config.waveCustomColor = c;
-                        config.waveColorMode = AnimConfig.COLOR_CUSTOM;
-                    });
-                }
-            });
+            wave.addCustomRow(v -> addEffectColorControl(v, config.waveColorMode,
+                    config.waveCustomColor, config.waveCustomColor2, false,
+                    m -> config.waveColorMode = m,
+                    c1 -> config.waveCustomColor = c1,
+                    c2 -> config.waveCustomColor2 = c2));
 
             wave.addSwitch(getString(R.string.system_bg_blur), config.systemBgBlurEnabled, v -> {
                 config.systemBgBlurEnabled = v;
@@ -436,7 +556,7 @@ public class MainActivity extends Activity {
             });
             if (config.systemBgBlurEnabled) {
                 wave.addSlider(getString(R.string.system_bg_blur_radius),
-                        config.systemBgBlurRadiusPx, 4, 90, 1f, "px", v -> {
+                        config.systemBgBlurRadiusPx, 4, 80, 1f, "px", v -> {
                             config.systemBgBlurRadiusPx = Math.round(v);
                             onConfigChanged();
                         });
@@ -482,32 +602,27 @@ public class MainActivity extends Activity {
             wave.finish();
         }
 
-        // 2b. Water Drop + Optical Refraction (only shown when enabled)
+        // 2b. Water Drop + Optical Refraction + Style #5 Liquid Lens
         if (config.enableWaterDrop) {
             SectionBuilder water = startSection(getString(R.string.section_water_drop));
-            water.addCustomRow(v -> {
-                addSegmentedRow(v, getString(R.string.wave_color_mode),
-                        new String[]{
-                                getString(R.string.water_color_icy),
-                                getString(R.string.color_accent),
-                                getString(R.string.color_rainbow),
-                                getString(R.string.color_custom)
-                        }, config.waterDropColorMode, idx -> {
-                            boolean wasCustom = config.waterDropColorMode == AnimConfig.WATER_COLOR_CUSTOM;
-                            boolean nowCustom = idx == AnimConfig.WATER_COLOR_CUSTOM;
-                            config.waterDropColorMode = idx;
-                            onConfigChanged();
-                            if (wasCustom != nowCustom) {
-                                scheduleRebuild();
-                            }
-                        });
-                if (config.waterDropColorMode == AnimConfig.WATER_COLOR_CUSTOM) {
-                    addColorSwatchRow(v, config.waterDropCustomColor, c -> {
-                        config.waterDropCustomColor = c;
-                        config.waterDropColorMode = AnimConfig.WATER_COLOR_CUSTOM;
-                    });
-                }
+            water.addCustomRow(v -> addEffectColorControl(v, config.waterDropColorMode,
+                    config.waterDropCustomColor, config.waterDropCustomColor2, true,
+                    m -> config.waterDropColorMode = m,
+                    c1 -> config.waterDropCustomColor = c1,
+                    c2 -> config.waterDropCustomColor2 = c2));
+
+            water.addSwitch(getString(R.string.water_lens_mode), config.waterDropLensMode, v -> {
+                config.waterDropLensMode = v;
+                onConfigChanged();
+                scheduleRebuild();
             });
+            if (config.waterDropLensMode) {
+                water.addSlider(getString(R.string.water_lens_strength),
+                        config.waterDropLensStrength * 10f, 3, 20, 0.1f, "x", v -> {
+                            config.waterDropLensStrength = v;
+                            onConfigChanged();
+                        });
+            }
 
             water.addSwitch(getString(R.string.water_refraction), config.waterDropRefraction, v -> {
                 config.waterDropRefraction = v;
@@ -568,18 +683,92 @@ public class MainActivity extends Activity {
             water.finish();
         }
 
-        // 3. Falling Sparks (only shown when enabled)
+        // 2c. Organic Flux Plasma Ribbons (Style #1)
+        if (config.enableFlux) {
+            SectionBuilder flux = startSection(getString(R.string.section_flux));
+            flux.addCustomRow(v -> addEffectColorControl(v, config.fluxColorMode,
+                    config.fluxCustomColor, config.fluxCustomColor2, false,
+                    m -> config.fluxColorMode = m,
+                    c1 -> config.fluxCustomColor = c1,
+                    c2 -> config.fluxCustomColor2 = c2));
+            flux.addSlider(getString(R.string.flux_ribbons),
+                    config.fluxRibbonCount, 1, 5, 1f, "", v -> {
+                        config.fluxRibbonCount = Math.round(v);
+                        onConfigChanged();
+                    });
+            flux.addSlider(getString(R.string.flux_turbulence),
+                    config.fluxTurbulence * 10f, 2, 22, 0.1f, "x", v -> {
+                        config.fluxTurbulence = v;
+                        onConfigChanged();
+                    });
+            flux.addSlider(getString(R.string.flux_thickness),
+                    config.fluxThickness * 10f, 4, 20, 0.1f, "x", v -> {
+                        config.fluxThickness = v;
+                        onConfigChanged();
+                    });
+            flux.addSlider(getString(R.string.wave_max_radius),
+                    config.fluxMaxRadiusMultiplier * 10f, 16, 45, 0.1f, "x", v -> {
+                        config.fluxMaxRadiusMultiplier = v;
+                        onConfigChanged();
+                    });
+            flux.finish();
+        }
+
+        // 2d. Starburst / Flare (Style #3)
+        if (config.enableFlare) {
+            SectionBuilder flare = startSection(getString(R.string.section_flare));
+            flare.addCustomRow(v -> addEffectColorControl(v, config.flareColorMode,
+                    config.flareCustomColor, config.flareCustomColor2, false,
+                    m -> config.flareColorMode = m,
+                    c1 -> config.flareCustomColor = c1,
+                    c2 -> config.flareCustomColor2 = c2));
+            flare.addSlider(getString(R.string.flare_rays),
+                    config.flareRayCount, 6, 32, 1f, "", v -> {
+                        config.flareRayCount = Math.round(v);
+                        onConfigChanged();
+                    });
+            flare.addSlider(getString(R.string.flare_length),
+                    config.flareLengthMultiplier * 10f, 16, 55, 0.1f, "x", v -> {
+                        config.flareLengthMultiplier = v;
+                        onConfigChanged();
+                    });
+            flare.addSlider(getString(R.string.flare_glow),
+                    config.flareGlow * 10f, 3, 20, 0.1f, "x", v -> {
+                        config.flareGlow = v;
+                        onConfigChanged();
+                    });
+            flare.addSlider(getString(R.string.wave_duration),
+                    config.flareDurationMs / 50f, 7, 36, 50f, getString(R.string.unit_ms), v -> {
+                        config.flareDurationMs = Math.round(v);
+                        onConfigChanged();
+                    });
+            flare.finish();
+        }
+
+        // 3. Vortex Sparks (Overhauled glowing tapered trails)
         if (config.enableSparks) {
             SectionBuilder sparks = startSection(getString(R.string.section_sparks));
-            sparks.addCustomRow(v -> addSegmentedRow(v, getString(R.string.spark_palette),
-                    new String[]{
-                            getString(R.string.spark_palette_cyan),
-                            getString(R.string.spark_palette_gold),
-                            getString(R.string.spark_palette_match)
-                    }, config.sparkPalette, idx -> {
-                        config.sparkPalette = idx;
-                        onConfigChanged();
-                    }));
+            sparks.addCustomRow(v -> {
+                addSegmentedRow(v, getString(R.string.spark_palette),
+                        new String[]{
+                                getString(R.string.spark_palette_cyan),
+                                getString(R.string.spark_palette_gold),
+                                getString(R.string.spark_palette_match),
+                                getString(R.string.color_duo)
+                        }, config.sparkPalette, idx -> {
+                            boolean wasDuo = config.sparkPalette == AnimConfig.SPARK_PALETTE_DUO;
+                            boolean nowDuo = idx == AnimConfig.SPARK_PALETTE_DUO;
+                            config.sparkPalette = idx;
+                            onConfigChanged();
+                            if (wasDuo != nowDuo) scheduleRebuild();
+                        });
+                if (config.sparkPalette == AnimConfig.SPARK_PALETTE_DUO) {
+                    addFieldLabel(v, getString(R.string.color_primary));
+                    addColorSwatchRow(v, config.sparkCustomColor, c -> config.sparkCustomColor = c);
+                    addFieldLabel(v, getString(R.string.color_secondary));
+                    addColorSwatchRow(v, config.sparkCustomColor2, c -> config.sparkCustomColor2 = c);
+                }
+            });
             sparks.addSlider(getString(R.string.spark_swirl),
                     config.sparkSwirl * 10f, 0, 25, 0.1f, "x", v -> {
                         config.sparkSwirl = v;
@@ -596,7 +785,7 @@ public class MainActivity extends Activity {
                         onConfigChanged();
                     });
             sparks.addSlider(getString(R.string.spark_stream_rate),
-                    config.sparkStreamRate, 0, 240, 1f, getString(R.string.unit_per_sec), v -> {
+                    config.sparkStreamRate, 0, 220, 1f, getString(R.string.unit_per_sec), v -> {
                         config.sparkStreamRate = Math.round(v);
                         onConfigChanged();
                     });
@@ -606,8 +795,13 @@ public class MainActivity extends Activity {
                         onConfigChanged();
                     });
             sparks.addSlider(getString(R.string.spark_trail),
-                    config.sparkTrailLength * 10f, 2, 25, 0.1f, "x", v -> {
+                    config.sparkTrailLength * 10f, 3, 25, 0.1f, "x", v -> {
                         config.sparkTrailLength = v;
+                        onConfigChanged();
+                    });
+            sparks.addSlider(getString(R.string.spark_trail_glow),
+                    config.sparkTrailGlow * 10f, 2, 22, 0.1f, "x", v -> {
+                        config.sparkTrailGlow = v;
                         onConfigChanged();
                     });
             sparks.addSlider(getString(R.string.spark_size),
@@ -664,8 +858,9 @@ public class MainActivity extends Activity {
             emojis.finish();
         }
 
-        // 5. Calibration (shown when at least one effect is enabled)
-        if (config.enableWaves || config.enableWaterDrop || config.enableSparks || config.enableEmojis) {
+        // Calibration (shown when at least one effect is enabled)
+        if (config.enableWaves || config.enableWaterDrop || config.enableFlux
+                || config.enableFlare || config.enableSparks || config.enableEmojis) {
             SectionBuilder cal = startSection(getString(R.string.section_calibration));
             cal.addSlider(getString(R.string.offset_x),
                     config.offsetXDp + 40f, 0, 80, 1f, "dp", -40f, v -> {
@@ -832,17 +1027,58 @@ public class MainActivity extends Activity {
     private interface IntCallback { void onChanged(int v); }
     private interface FloatCallback { void onChanged(float v); }
 
+    private void addPresetRow(LinearLayout parent) {
+        addFieldLabel(parent, getString(R.string.presets_label));
+        HorizontalScrollView hsv = new HorizontalScrollView(this);
+        hsv.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+
+        String[] names = {
+                getString(R.string.preset_water),
+                getString(R.string.preset_sparks),
+                getString(R.string.preset_flux),
+                getString(R.string.preset_lens),
+                getString(R.string.preset_emojis),
+                getString(R.string.preset_minimal)
+        };
+        for (int i = 0; i < names.length; i++) {
+            final int pid = i;
+            TextView chip = new TextView(this);
+            chip.setText(names[i]);
+            chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
+            chip.setPadding(dp(12), dp(8), dp(12), dp(8));
+            styleConnectedChip(chip, false, i, names.length);
+            chip.setOnClickListener(v -> {
+                animateSpringTap(v);
+                config.applyPreset(pid);
+                onConfigChanged();
+                rebuildControlsPreservingScroll();
+            });
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            if (i > 0) lp.leftMargin = dp(4);
+            row.addView(chip, lp);
+        }
+        hsv.addView(row);
+        parent.addView(hsv);
+    }
+
     private void addEffectToggleChips(LinearLayout parent) {
         addFieldLabel(parent, getString(R.string.active_effects));
         String[] names = {
                 getString(R.string.effect_waves),
                 getString(R.string.effect_water_drop),
+                getString(R.string.effect_flux),
+                getString(R.string.effect_flare),
                 getString(R.string.effect_sparks),
                 getString(R.string.effect_emojis)
         };
         boolean[] states = {
                 config.enableWaves,
                 config.enableWaterDrop,
+                config.enableFlux,
+                config.enableFlare,
                 config.enableSparks,
                 config.enableEmojis
         };
@@ -850,7 +1086,8 @@ public class MainActivity extends Activity {
         LinearLayout grid = new LinearLayout(this);
         grid.setOrientation(LinearLayout.VERTICAL);
 
-        for (int rowIdx = 0; rowIdx < 2; rowIdx++) {
+        final int rowCount = 3;
+        for (int rowIdx = 0; rowIdx < rowCount; rowIdx++) {
             LinearLayout row = new LinearLayout(this);
             row.setOrientation(LinearLayout.HORIZONTAL);
             for (int colIdx = 0; colIdx < 2; colIdx++) {
@@ -861,25 +1098,18 @@ public class MainActivity extends Activity {
                 chip.setSingleLine(true);
                 chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
                 chip.setPadding(dp(8), dp(10), dp(8), dp(10));
-                styleGridChip(chip, states[idx], rowIdx, colIdx);
+                styleGridChip(chip, states[idx], rowIdx, colIdx, rowCount);
                 chip.setOnClickListener(v -> {
                     animateSpringTap(v);
                     boolean next;
-                    if (idx == 0) {
-                        config.enableWaves = !config.enableWaves;
-                        next = config.enableWaves;
-                    } else if (idx == 1) {
-                        config.enableWaterDrop = !config.enableWaterDrop;
-                        next = config.enableWaterDrop;
-                    } else if (idx == 2) {
-                        config.enableSparks = !config.enableSparks;
-                        next = config.enableSparks;
-                    } else {
-                        config.enableEmojis = !config.enableEmojis;
-                        next = config.enableEmojis;
-                    }
+                    if (idx == 0) { config.enableWaves = !config.enableWaves; next = config.enableWaves; }
+                    else if (idx == 1) { config.enableWaterDrop = !config.enableWaterDrop; next = config.enableWaterDrop; }
+                    else if (idx == 2) { config.enableFlux = !config.enableFlux; next = config.enableFlux; }
+                    else if (idx == 3) { config.enableFlare = !config.enableFlare; next = config.enableFlare; }
+                    else if (idx == 4) { config.enableSparks = !config.enableSparks; next = config.enableSparks; }
+                    else { config.enableEmojis = !config.enableEmojis; next = config.enableEmojis; }
                     chip.setText(next ? ("✓ " + names[idx]) : names[idx]);
-                    styleGridChip(chip, next, idx / 2, idx % 2);
+                    styleGridChip(chip, next, idx / 2, idx % 2, rowCount);
                     onConfigChanged();
                     scheduleRebuild();
                 });
@@ -889,13 +1119,13 @@ public class MainActivity extends Activity {
             }
             LinearLayout.LayoutParams rlp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-            if (rowIdx == 0) rlp.bottomMargin = dp(4);
+            if (rowIdx < rowCount - 1) rlp.bottomMargin = dp(4);
             grid.addView(row, rlp);
         }
         parent.addView(grid);
     }
 
-    private void styleGridChip(TextView chip, boolean active, int rowIdx, int colIdx) {
+    private void styleGridChip(TextView chip, boolean active, int rowIdx, int colIdx, int totalRows) {
         GradientDrawable d = new GradientDrawable();
         if (active) {
             d.setCornerRadius(dp(20));
@@ -907,8 +1137,8 @@ public class MainActivity extends Activity {
             float small = dp(6);
             float tl = (rowIdx == 0 && colIdx == 0) ? big : small;
             float tr = (rowIdx == 0 && colIdx == 1) ? big : small;
-            float br = (rowIdx == 1 && colIdx == 1) ? big : small;
-            float bl = (rowIdx == 1 && colIdx == 0) ? big : small;
+            float br = (rowIdx == totalRows - 1 && colIdx == 1) ? big : small;
+            float bl = (rowIdx == totalRows - 1 && colIdx == 0) ? big : small;
             d.setCornerRadii(new float[]{tl, tl, tr, tr, br, br, bl, bl});
             d.setColor(cSurfaceContainerHigh());
             chip.setTextColor(cOnSurfaceVariant());
@@ -993,7 +1223,7 @@ public class MainActivity extends Activity {
         chip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 12);
         chip.setPadding(dp(6), dp(10), dp(6), dp(10));
         if (grid2x2) {
-            styleGridChip(chip, idx == selected, idx / 2, idx % 2);
+            styleGridChip(chip, idx == selected, idx / 2, idx % 2, 2);
         } else {
             styleConnectedChip(chip, idx == selected, idx, options.length);
         }
@@ -1004,7 +1234,7 @@ public class MainActivity extends Activity {
                 boolean sel = (j == idx);
                 c.setText(sel ? ("✓ " + options[j]) : options[j]);
                 if (grid2x2) {
-                    styleGridChip(c, sel, j / 2, j % 2);
+                    styleGridChip(c, sel, j / 2, j % 2, 2);
                 } else {
                     styleConnectedChip(c, sel, j, options.length);
                 }
@@ -1033,18 +1263,72 @@ public class MainActivity extends Activity {
         chip.setBackground(d);
     }
 
+    private void addEffectColorControl(LinearLayout parent, int currentMode, int c1, int c2, boolean isWaterDrop,
+                                       IntCallback onMode, IntCallback onC1, IntCallback onC2) {
+        String[] labels = isWaterDrop
+                ? new String[]{
+                        getString(R.string.water_color_icy),
+                        getString(R.string.color_accent),
+                        getString(R.string.color_rainbow),
+                        getString(R.string.color_custom)}
+                : new String[]{
+                        getString(R.string.color_accent),
+                        getString(R.string.color_rainbow),
+                        getString(R.string.color_custom),
+                        getString(R.string.color_duo)};
+
+        addSegmentedRow(parent, getString(R.string.wave_color_mode), labels, currentMode, idx -> {
+            boolean wasCustom = isWaterDrop
+                    ? (currentMode == AnimConfig.WATER_COLOR_CUSTOM)
+                    : (currentMode == AnimConfig.COLOR_CUSTOM || currentMode == AnimConfig.COLOR_DUO);
+            boolean nowCustom = isWaterDrop
+                    ? (idx == AnimConfig.WATER_COLOR_CUSTOM)
+                    : (idx == AnimConfig.COLOR_CUSTOM || idx == AnimConfig.COLOR_DUO);
+            onMode.onChanged(idx);
+            onConfigChanged();
+            if (wasCustom != nowCustom || (currentMode != idx && nowCustom)) {
+                scheduleRebuild();
+            }
+        });
+
+        boolean showPrimary = isWaterDrop
+                ? (currentMode == AnimConfig.WATER_COLOR_CUSTOM)
+                : (currentMode == AnimConfig.COLOR_CUSTOM || currentMode == AnimConfig.COLOR_DUO);
+        boolean showSecondary = isWaterDrop
+                ? (currentMode == AnimConfig.WATER_COLOR_CUSTOM)
+                : (currentMode == AnimConfig.COLOR_DUO);
+
+        if (showPrimary) {
+            if (showSecondary) {
+                addFieldLabel(parent, getString(R.string.color_primary));
+            }
+            addColorSwatchRow(parent, c1, col -> {
+                onC1.onChanged(col);
+                if (isWaterDrop) onMode.onChanged(AnimConfig.WATER_COLOR_CUSTOM);
+            });
+        }
+        if (showSecondary) {
+            addFieldLabel(parent, getString(R.string.color_secondary));
+            addColorSwatchRow(parent, c2, col -> {
+                onC2.onChanged(col);
+                if (isWaterDrop) onMode.onChanged(AnimConfig.WATER_COLOR_CUSTOM);
+                else onMode.onChanged(AnimConfig.COLOR_DUO);
+            });
+        }
+    }
+
     private void addColorSwatchRow(LinearLayout parent, int selectedColor, IntCallback onPickColor) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(0, dp(10), 0, dp(2));
+        row.setPadding(0, dp(8), 0, dp(4));
 
         for (int c : COLOR_PRESETS) {
             View dot = new View(this);
             GradientDrawable d = new GradientDrawable();
             d.setShape(GradientDrawable.OVAL);
             d.setColor(c);
-            boolean isSel = (c == selectedColor);
+            boolean isSel = (c == (selectedColor | 0xFF000000));
             d.setStroke(dp(isSel ? 3 : 1), isSel ? cPrimary() : cOutlineVariant());
             dot.setBackground(d);
             dot.setOnClickListener(v -> {
@@ -1053,11 +1337,49 @@ public class MainActivity extends Activity {
                 onConfigChanged();
                 rebuildControlsPreservingScroll();
             });
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(32), dp(32));
-            lp.rightMargin = dp(10);
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(30), dp(30));
+            lp.rightMargin = dp(8);
             row.addView(dot, lp);
         }
+
+        TextView hexBtn = new TextView(this);
+        hexBtn.setText(AnimConfig.formatHex(selectedColor));
+        hexBtn.setTextSize(TypedValue.COMPLEX_UNIT_SP, 11);
+        hexBtn.setTypeface(Typeface.MONOSPACE);
+        hexBtn.setTextColor(cOnSecondaryContainer());
+        hexBtn.setPadding(dp(10), dp(6), dp(10), dp(6));
+        GradientDrawable hBg = new GradientDrawable();
+        hBg.setCornerRadius(dp(16));
+        hBg.setColor(cSecondaryContainer());
+        hexBtn.setBackground(hBg);
+        hexBtn.setOnClickListener(v -> showHexColorDialog(selectedColor, col -> {
+            onPickColor.onChanged(col);
+            onConfigChanged();
+            rebuildControlsPreservingScroll();
+        }));
+        row.addView(hexBtn);
+
         parent.addView(row);
+    }
+
+    private void showHexColorDialog(int currentColor, IntCallback onApply) {
+        final EditText et = new EditText(this);
+        et.setText(AnimConfig.formatHex(currentColor));
+        et.setSingleLine(true);
+        et.setTypeface(Typeface.MONOSPACE);
+        et.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        et.setPadding(dp(18), dp(14), dp(18), dp(14));
+        et.setSelection(et.getText().length());
+
+        new AlertDialog.Builder(this)
+                .setTitle(R.string.hex_dialog_title)
+                .setView(et)
+                .setPositiveButton(R.string.hex_dialog_ok, (d, w) -> {
+                    int parsed = AnimConfig.parseHexColor(et.getText().toString(), currentColor);
+                    onApply.onChanged(parsed | 0xFF000000);
+                })
+                .setNegativeButton(R.string.hex_dialog_cancel, null)
+                .show();
     }
 
     private void addEmojiEditor(LinearLayout parent) {
@@ -1142,6 +1464,7 @@ public class MainActivity extends Activity {
 
     private void syncPreviewConfig() {
         if (previewAnimView != null) {
+            previewAnimView.setAodSession(config.previewBgMode == AnimConfig.PREVIEW_BG_AOD);
             previewAnimView.updateConfig(config);
             if (previewWallpaperBitmap != null && !previewWallpaperBitmap.isRecycled()) {
                 previewAnimView.setLiveBackground(previewWallpaperBitmap, 0f, 0f, 1f, 1f);

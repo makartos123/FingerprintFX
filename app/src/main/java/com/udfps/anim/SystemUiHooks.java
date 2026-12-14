@@ -49,8 +49,11 @@ public final class SystemUiHooks {
     private static boolean hasValidGeometry = false;
     private static boolean loggedGeometry = false;
     private static boolean lastIsOptical = true;
+    private static boolean lastIsAod = false;
     private static long lastUnlockAnimMs = 0L;
+    private static long lastErrorAnimMs = 0L;
     private static boolean lastSessionAllowed = true;
+    private static boolean authCbHooked = false;
 
     private SystemUiHooks() {}
 
@@ -140,11 +143,15 @@ public final class SystemUiHooks {
                     Object controller = param.thisObject;
                     Object overlay = param.args.length > 0 ? param.args[0] : null;
                     updateGeometryFromOverlay(controller, overlay);
+                    lastIsAod = checkControllerDozing(controller);
                     // Ensure our overlay window is added before UdfpsTouchOverlay so ghbmView sits above us
                     ensureOverlayAttachedOnMain();
                     final View touchView = extractTouchOverlayView(overlay);
                     if (animView != null) {
-                        runOnMain(animView::invalidateBackgroundCapture);
+                        runOnMain(() -> {
+                            animView.setAodSession(lastIsAod);
+                            animView.invalidateBackgroundCapture();
+                        });
                     }
                     if (mainHandler != null) {
                         mainHandler.postDelayed(() -> {
@@ -152,6 +159,7 @@ public final class SystemUiHooks {
                                 if (touchView != null) {
                                     animView.setExcludeTouchView(touchView);
                                 }
+                                animView.setAodSession(lastIsAod);
                                 animView.updateConfig(currentConfig);
                                 if (hasValidGeometry) {
                                     animView.setSensorGeometry(lastCx, lastCy, lastRadius);
@@ -174,22 +182,25 @@ public final class SystemUiHooks {
                     Object overlay = XposedHelpers.getObjectField(controller, "mOverlay");
                     updateGeometryFromOverlay(controller, overlay);
 
-                    boolean isAod = false;
+                    boolean isAod = checkControllerDozing(controller);
                     if (param.args.length > 0 && param.args[param.args.length - 1] instanceof Boolean) {
-                        isAod = (Boolean) param.args[param.args.length - 1];
+                        isAod = isAod || (Boolean) param.args[param.args.length - 1];
                     }
+                    lastIsAod = isAod;
                     int requestReason = overlay != null ? XposedHelpers.getIntField(overlay, "requestReason") : 4;
                     lastSessionAllowed = isAllowedForSession(requestReason, isAod);
 
                     if (!currentConfig.enabled || !lastSessionAllowed) return;
 
                     final View touchView = extractTouchOverlayView(overlay);
+                    final boolean sessionAod = isAod;
                     runOnMain(() -> {
                         ensureOverlayAttachedOnMain();
                         if (animView != null) {
                             if (touchView != null) {
                                 animView.setExcludeTouchView(touchView);
                             }
+                            animView.setAodSession(sessionAod);
                             animView.setClipSensorHole(lastIsOptical);
                             animView.setSensorGeometry(lastCx, lastCy, lastRadius);
                             animView.updateConfig(currentConfig);
@@ -264,6 +275,38 @@ public final class SystemUiHooks {
                 triggerUnlockBurstDebounced();
             }
         });
+
+        // BIOMETRIC_HELP_FINGERPRINT_NOT_RECOGNIZED == -1 on failed match
+        XposedBridge.hookAllMethods(kumCls, "handleFingerprintHelp", new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                if (!currentConfig.enabled || !lastSessionAllowed || !currentConfig.enableErrorFeedback) return;
+                if (param.args.length > 0 && param.args[0] instanceof Integer msgId && msgId == -1) {
+                    triggerErrorDebounced();
+                }
+            }
+        });
+
+        XposedBridge.hookAllConstructors(kumCls, new XC_MethodHook() {
+            @Override
+            protected void afterHookedMethod(MethodHookParam param) {
+                if (authCbHooked) return;
+                try {
+                    Object cb = XposedHelpers.getObjectField(param.thisObject, "mFingerprintAuthenticationCallback");
+                    if (cb != null) {
+                        authCbHooked = true;
+                        XposedBridge.hookAllMethods(cb.getClass(), "onAuthenticationFailed", new XC_MethodHook() {
+                            @Override
+                            protected void afterHookedMethod(MethodHookParam p) {
+                                if (!currentConfig.enabled || !lastSessionAllowed || !currentConfig.enableErrorFeedback) return;
+                                triggerErrorDebounced();
+                            }
+                        });
+                    }
+                } catch (Throwable ignored) {
+                }
+            }
+        });
     }
 
     private static void hookAuthRipple(ClassLoader cl) {
@@ -295,17 +338,51 @@ public final class SystemUiHooks {
 
     private static void triggerUnlockBurstDebounced() {
         long now = SystemClock.uptimeMillis();
-        if (now - lastUnlockAnimMs < 350L) return;
+        if (now - lastUnlockAnimMs < 350L || now - lastErrorAnimMs < 200L) return;
         lastUnlockAnimMs = now;
+        final boolean aodSnapshot = lastIsAod;
         runOnMain(() -> {
             ensureOverlayAttachedOnMain();
             if (animView != null && hasValidGeometry) {
+                animView.setAodSession(aodSnapshot);
                 animView.setClipSensorHole(false);
                 animView.setSensorGeometry(lastCx, lastCy, lastRadius);
                 animView.updateConfig(currentConfig);
                 animView.onUnlockSuccess();
             }
         });
+    }
+
+    private static void triggerErrorDebounced() {
+        long now = SystemClock.uptimeMillis();
+        if (now - lastErrorAnimMs < 350L) return;
+        lastErrorAnimMs = now;
+        final boolean aodSnapshot = lastIsAod;
+        runOnMain(() -> {
+            ensureOverlayAttachedOnMain();
+            if (animView != null && hasValidGeometry) {
+                animView.setAodSession(aodSnapshot);
+                animView.setClipSensorHole(lastIsOptical);
+                animView.setSensorGeometry(lastCx, lastCy, lastRadius);
+                animView.updateConfig(currentConfig);
+                animView.onAuthError();
+            }
+        });
+    }
+
+    private static boolean checkControllerDozing(Object controller) {
+        if (controller == null) return false;
+        try {
+            Object sb = XposedHelpers.getObjectField(controller, "mStatusBarStateController");
+            if (sb != null) {
+                Object dozing = XposedHelpers.callMethod(sb, "isDozing");
+                if (Boolean.TRUE.equals(dozing)) return true;
+                Object amt = XposedHelpers.callMethod(sb, "getDozeAmount");
+                if (amt instanceof Number && ((Number) amt).floatValue() > 0.55f) return true;
+            }
+        } catch (Throwable ignored) {
+        }
+        return false;
     }
 
     private static boolean isAllowedForSession(int requestReason, boolean isAod) {

@@ -4,19 +4,39 @@
     <string name="status_active">已激活 ✓</string>
     <string name="status_inactive">请在 LSPosed 中启用</string>
     <string name="btn_test_unlock">测试解锁</string>
+    <string name="btn_test_error">识别失败</string>
     <string name="preview_hint">长按此处预览</string>
+    <string name="preview_bg_grid">网格</string>
+    <string name="preview_bg_wallpaper">壁纸</string>
+    <string name="preview_bg_light">浅色</string>
+    <string name="preview_bg_aod">纯黑息屏</string>
+
+    <string name="presets_label">预设</string>
+    <string name="preset_water">水波涟漪</string>
+    <string name="preset_sparks">曜夜星涡</string>
+    <string name="preset_flux">流光溢彩</string>
+    <string name="preset_lens">液态透镜</string>
+    <string name="preset_emojis">表情烟花</string>
+    <string name="preset_minimal">极简微光</string>
 
     <string name="section_general">常规</string>
     <string name="enable_module">启用动画</string>
     <string name="active_effects">效果</string>
     <string name="effect_waves">波纹</string>
     <string name="effect_water_drop">水滴波纹</string>
+    <string name="effect_flux">流光</string>
+    <string name="effect_flare">星芒</string>
     <string name="effect_sparks">星火</string>
     <string name="effect_emojis">表情</string>
     <string name="hide_stock_ripple">隐藏原生 Pixel 波纹</string>
+    <string name="enable_error_feedback">识别失败脉冲提示</string>
     <string name="show_lockscreen">锁屏界面</string>
     <string name="show_aod">息屏显示</string>
+    <string name="aod_brightness">息屏亮度</string>
+    <string name="aod_disable_refraction">息屏关闭折射</string>
     <string name="show_biometric_prompt">应用生物识别弹窗</string>
+    <string name="master_brightness">全局亮度</string>
+    <string name="master_speed">动画速度</string>
     <string name="language_label">语言</string>
     <string name="lang_system">跟随系统</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">系统强调色</string>
     <string name="color_rainbow">彩虹</string>
     <string name="color_custom">自定义</string>
+    <string name="color_duo">双色渐变</string>
+    <string name="color_primary">主色</string>
+    <string name="color_secondary">副色</string>
+    <string name="hex_dialog_title">输入十六进制颜色</string>
+    <string name="hex_dialog_ok">应用</string>
+    <string name="hex_dialog_cancel">取消</string>
     <string name="system_bg_blur">背景模糊</string>
     <string name="system_bg_blur_radius">背景模糊强度</string>
     <string name="system_bg_blur_feather">柔和边缘过渡</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">水滴波纹</string>
     <string name="water_color_icy">冰晶</string>
+    <string name="water_lens_mode">液态凸透镜</string>
+    <string name="water_lens_strength">透镜放大</string>
     <string name="water_refraction">光学折射</string>
     <string name="water_refraction_strength">折射强度</string>
     <string name="water_dispersion">色彩色散</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">漂浮微粒</string>
     <string name="water_droplet_count">微粒数量</string>
 
-    <string name="section_sparks">下落星火</string>
+    <string name="section_flux">流光溢彩</string>
+    <string name="flux_ribbons">光带数量</string>
+    <string name="flux_turbulence">湍流强度</string>
+    <string name="flux_thickness">光带宽度</string>
+
+    <string name="section_flare">星芒射线</string>
+    <string name="flare_rays">射线数量</string>
+    <string name="flare_length">射线长度</string>
+    <string name="flare_glow">核心辉光</string>
+
+    <string name="section_sparks">流光星火</string>
     <string name="spark_palette">配色</string>
     <string name="spark_palette_cyan">青蓝</string>
     <string name="spark_palette_gold">金色</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">按住发射频率</string>
     <string name="spark_speed">速度</string>
     <string name="spark_trail">拖尾长度</string>
+    <string name="spark_trail_glow">拖尾辉光</string>
     <string name="spark_size">大小</string>
 
     <string name="section_emojis">表情粒子</string>

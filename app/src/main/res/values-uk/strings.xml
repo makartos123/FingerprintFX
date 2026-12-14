@@ -4,19 +4,39 @@
     <string name="status_active">Активно ✓</string>
     <string name="status_inactive">Увімкніть у LSPosed</string>
     <string name="btn_test_unlock">Розблокування</string>
+    <string name="btn_test_error">Помилка</string>
     <string name="preview_hint">Утримуйте для тесту</string>
+    <string name="preview_bg_grid">Сітка</string>
+    <string name="preview_bg_wallpaper">Шпалери</string>
+    <string name="preview_bg_light">Світлий</string>
+    <string name="preview_bg_aod">Чорний AOD</string>
+
+    <string name="presets_label">Пресети</string>
+    <string name="preset_water">Водна гладь</string>
+    <string name="preset_sparks">Вихор іскор</string>
+    <string name="preset_flux">Потік плазми</string>
+    <string name="preset_lens">Рідка лінза</string>
+    <string name="preset_emojis">Салют емодзі</string>
+    <string name="preset_minimal">Мінімал</string>
 
     <string name="section_general">Основні</string>
     <string name="enable_module">Увімкнути анімацію</string>
     <string name="active_effects">Ефекти</string>
     <string name="effect_waves">Хвилі</string>
     <string name="effect_water_drop">Водяна хвиля</string>
+    <string name="effect_flux">Потік</string>
+    <string name="effect_flare">Спалах</string>
     <string name="effect_sparks">Іскри</string>
     <string name="effect_emojis">Емодзі</string>
     <string name="hide_stock_ripple">Приховати стандартну анімацію Pixel</string>
+    <string name="enable_error_feedback">Пульсація при помилці</string>
     <string name="show_lockscreen">Екран блокування</string>
     <string name="show_aod">Always-On Display</string>
+    <string name="aod_brightness">Яскравість на AOD</string>
+    <string name="aod_disable_refraction">Спрощувати заломлення на AOD</string>
     <string name="show_biometric_prompt">Вікно біометрії в програмах</string>
+    <string name="master_brightness">Загальна яскравість</string>
+    <string name="master_speed">Швидкість анімації</string>
     <string name="language_label">Мова</string>
     <string name="lang_system">Системна</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">Акцент системи</string>
     <string name="color_rainbow">Веселка</string>
     <string name="color_custom">Свій</string>
+    <string name="color_duo">Подвійний</string>
+    <string name="color_primary">Основний колір</string>
+    <string name="color_secondary">Другий колір</string>
+    <string name="hex_dialog_title">Введіть HEX-колір</string>
+    <string name="hex_dialog_ok">Застосувати</string>
+    <string name="hex_dialog_cancel">Скасувати</string>
     <string name="system_bg_blur">Розмиття фону</string>
     <string name="system_bg_blur_radius">Сила розмиття фону</string>
     <string name="system_bg_blur_feather">Плавний край розмиття</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">Водяна хвиля</string>
     <string name="water_color_icy">Крижаний</string>
+    <string name="water_lens_mode">Опукла лінза</string>
+    <string name="water_lens_strength">Викривлення лінзи</string>
     <string name="water_refraction">Оптичне заломлення</string>
     <string name="water_refraction_strength">Сила заломлення</string>
     <string name="water_dispersion">Дисперсія кольорів</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">Світні частинки</string>
     <string name="water_droplet_count">Кількість частинок</string>
 
-    <string name="section_sparks">Падаючі іскри</string>
+    <string name="section_flux">Потік плазми</string>
+    <string name="flux_ribbons">Кількість стрічок</string>
+    <string name="flux_turbulence">Турбулентність</string>
+    <string name="flux_thickness">Ширина стрічок</string>
+
+    <string name="section_flare">Промені спалаху</string>
+    <string name="flare_rays">Кількість променів</string>
+    <string name="flare_length">Довжина променів</string>
+    <string name="flare_glow">Світіння ядра</string>
+
+    <string name="section_sparks">Сяючі іскри</string>
     <string name="spark_palette">Палітра</string>
     <string name="spark_palette_cyan">Блакитний</string>
     <string name="spark_palette_gold">Золотий</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">Частота при утриманні</string>
     <string name="spark_speed">Швидкість</string>
     <string name="spark_trail">Довжина сліду</string>
+    <string name="spark_trail_glow">Світіння шлейфу</string>
     <string name="spark_size">Розмір</string>
 
     <string name="section_emojis">Емодзі</string>

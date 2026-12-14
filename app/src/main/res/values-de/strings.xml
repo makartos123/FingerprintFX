@@ -4,19 +4,39 @@
     <string name="status_active">Aktiv ✓</string>
     <string name="status_inactive">In LSPosed aktivieren</string>
     <string name="btn_test_unlock">Entsperren</string>
+    <string name="btn_test_error">Fehler</string>
     <string name="preview_hint">Zum Testen gedrückt halten</string>
+    <string name="preview_bg_grid">Raster</string>
+    <string name="preview_bg_wallpaper">Hintergrund</string>
+    <string name="preview_bg_light">Hell</string>
+    <string name="preview_bg_aod">AOD Schwarz</string>
+
+    <string name="presets_label">Vorlagen</string>
+    <string name="preset_water">Wasserwelle</string>
+    <string name="preset_sparks">Funkenwirbel</string>
+    <string name="preset_flux">Plasmafluss</string>
+    <string name="preset_lens">Flüssiglinse</string>
+    <string name="preset_emojis">Emoji-Explosion</string>
+    <string name="preset_minimal">Minimal</string>
 
     <string name="section_general">Allgemein</string>
     <string name="enable_module">Animation aktivieren</string>
     <string name="active_effects">Effekte</string>
     <string name="effect_waves">Wellen</string>
     <string name="effect_water_drop">Wassertropfen</string>
+    <string name="effect_flux">Fluss</string>
+    <string name="effect_flare">Sternblitz</string>
     <string name="effect_sparks">Funken</string>
     <string name="effect_emojis">Emojis</string>
     <string name="hide_stock_ripple">Standard-Pixel-Ripple ausblenden</string>
+    <string name="enable_error_feedback">Fehlerpuls bei Fehlversuch</string>
     <string name="show_lockscreen">Sperrbildschirm</string>
     <string name="show_aod">Always-On Display</string>
+    <string name="aod_brightness">AOD-Helligkeit</string>
+    <string name="aod_disable_refraction">Brechung auf AOD vereinfachen</string>
     <string name="show_biometric_prompt">Biometrie-Dialog</string>
+    <string name="master_brightness">Gesamthelligkeit</string>
+    <string name="master_speed">Animationsgeschwindigkeit</string>
     <string name="language_label">Sprache</string>
     <string name="lang_system">System</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">Systemakzent</string>
     <string name="color_rainbow">Regenbogen</string>
     <string name="color_custom">Eigene</string>
+    <string name="color_duo">Zweifarbig</string>
+    <string name="color_primary">Primärfarbe</string>
+    <string name="color_secondary">Sekundärfarbe</string>
+    <string name="hex_dialog_title">HEX-Farbcode eingeben</string>
+    <string name="hex_dialog_ok">Übernehmen</string>
+    <string name="hex_dialog_cancel">Abbrechen</string>
     <string name="system_bg_blur">Hintergrundunschärfe</string>
     <string name="system_bg_blur_radius">Stärke der Hintergrundunschärfe</string>
     <string name="system_bg_blur_feather">Weicher Randübergang</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">Wassertropfen</string>
     <string name="water_color_icy">Eisblau</string>
+    <string name="water_lens_mode">Konvexe Flüssiglinse</string>
+    <string name="water_lens_strength">Linsenvergrößerung</string>
     <string name="water_refraction">Optische Brechung</string>
     <string name="water_refraction_strength">Brechungsstärke</string>
     <string name="water_dispersion">Farbdispersion</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">Schwebende Tropfen</string>
     <string name="water_droplet_count">Tropfenanzahl</string>
 
-    <string name="section_sparks">Fallende Funken</string>
+    <string name="section_flux">Plasmafluss</string>
+    <string name="flux_ribbons">Bänderanzahl</string>
+    <string name="flux_turbulence">Turbulenz</string>
+    <string name="flux_thickness">Bandbreite</string>
+
+    <string name="section_flare">Sternstrahlen</string>
+    <string name="flare_rays">Strahlenanzahl</string>
+    <string name="flare_length">Strahlenlänge</string>
+    <string name="flare_glow">Kernleuchten</string>
+
+    <string name="section_sparks">Leuchtende Funken</string>
     <string name="spark_palette">Palette</string>
     <string name="spark_palette_cyan">Cyan</string>
     <string name="spark_palette_gold">Gold</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">Rate beim Halten</string>
     <string name="spark_speed">Geschwindigkeit</string>
     <string name="spark_trail">Schweiflänge</string>
+    <string name="spark_trail_glow">Schweifleuchten</string>
     <string name="spark_size">Größe</string>
 
     <string name="section_emojis">Emojis</string>

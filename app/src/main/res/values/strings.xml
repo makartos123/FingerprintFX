@@ -4,19 +4,39 @@
     <string name="status_active">Active ✓</string>
     <string name="status_inactive">Enable in LSPosed</string>
     <string name="btn_test_unlock">Unlock</string>
+    <string name="btn_test_error">Error</string>
     <string name="preview_hint">Hold to preview</string>
+    <string name="preview_bg_grid">Grid</string>
+    <string name="preview_bg_wallpaper">Wallpaper</string>
+    <string name="preview_bg_light">Daylight</string>
+    <string name="preview_bg_aod">AOD Black</string>
+
+    <string name="presets_label">Presets</string>
+    <string name="preset_water">Water ripple</string>
+    <string name="preset_sparks">Spark vortex</string>
+    <string name="preset_flux">Plasma flux</string>
+    <string name="preset_lens">Liquid lens</string>
+    <string name="preset_emojis">Emoji burst</string>
+    <string name="preset_minimal">Minimal glow</string>
 
     <string name="section_general">General</string>
     <string name="enable_module">Enable animation</string>
     <string name="active_effects">Effects</string>
     <string name="effect_waves">Waves</string>
     <string name="effect_water_drop">Water drop</string>
+    <string name="effect_flux">Flux</string>
+    <string name="effect_flare">Starburst</string>
     <string name="effect_sparks">Sparks</string>
     <string name="effect_emojis">Emojis</string>
     <string name="hide_stock_ripple">Hide stock Pixel ripple</string>
+    <string name="enable_error_feedback">Error pulse on mismatch</string>
     <string name="show_lockscreen">Lockscreen</string>
     <string name="show_aod">Always-On Display</string>
+    <string name="aod_brightness">AOD brightness</string>
+    <string name="aod_disable_refraction">Simplify refraction on AOD</string>
     <string name="show_biometric_prompt">Biometric prompt</string>
+    <string name="master_brightness">Master brightness</string>
+    <string name="master_speed">Animation speed</string>
     <string name="language_label">Language</string>
     <string name="lang_system">System</string>
 
@@ -25,6 +45,12 @@
     <string name="color_accent">System accent</string>
     <string name="color_rainbow">Rainbow</string>
     <string name="color_custom">Custom</string>
+    <string name="color_duo">Duo gradient</string>
+    <string name="color_primary">Primary color</string>
+    <string name="color_secondary">Secondary color</string>
+    <string name="hex_dialog_title">Enter HEX color</string>
+    <string name="hex_dialog_ok">Apply</string>
+    <string name="hex_dialog_cancel">Cancel</string>
     <string name="system_bg_blur">Background blur</string>
     <string name="system_bg_blur_radius">Background blur strength</string>
     <string name="system_bg_blur_feather">Soft blur edge</string>
@@ -37,6 +63,8 @@
 
     <string name="section_water_drop">Water drop</string>
     <string name="water_color_icy">Icy</string>
+    <string name="water_lens_mode">Convex liquid lens</string>
+    <string name="water_lens_strength">Lens magnification</string>
     <string name="water_refraction">Optical refraction</string>
     <string name="water_refraction_strength">Refraction strength</string>
     <string name="water_dispersion">Color dispersion</string>
@@ -45,7 +73,17 @@
     <string name="water_droplets">Light droplets</string>
     <string name="water_droplet_count">Droplet count</string>
 
-    <string name="section_sparks">Falling sparks</string>
+    <string name="section_flux">Plasma flux</string>
+    <string name="flux_ribbons">Ribbon count</string>
+    <string name="flux_turbulence">Organic turbulence</string>
+    <string name="flux_thickness">Ribbon width</string>
+
+    <string name="section_flare">Starburst rays</string>
+    <string name="flare_rays">Ray count</string>
+    <string name="flare_length">Ray length</string>
+    <string name="flare_glow">Core flare glow</string>
+
+    <string name="section_sparks">Luminous sparks</string>
     <string name="spark_palette">Palette</string>
     <string name="spark_palette_cyan">Cyan</string>
     <string name="spark_palette_gold">Gold</string>
@@ -56,6 +94,7 @@
     <string name="spark_stream_rate">Hold rate</string>
     <string name="spark_speed">Speed</string>
     <string name="spark_trail">Trail length</string>
+    <string name="spark_trail_glow">Trail glow</string>
     <string name="spark_size">Size</string>
 
     <string name="section_emojis">Emojis</string>
